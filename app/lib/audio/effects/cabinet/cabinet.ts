@@ -13,7 +13,7 @@ import type { PedalDefinition, PedalState } from "../../types.ts";
 export const cabinetDefinition: PedalDefinition = {
   type: "cabinet",
   category: "cabinet",
-  name: "캐비닛",
+  name: "Cabinet",
   color: "#75695d",
   description:
     "기타 스피커 상자처럼 너무 낮고 날카로운 부분을 잘라, 귀에 편한 소리로 다듬어요.",

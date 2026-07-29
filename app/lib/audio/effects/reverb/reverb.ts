@@ -12,7 +12,7 @@ import type { PedalDefinition, PedalState } from "../../types.ts";
 export const reverbDefinition: PedalDefinition = {
   type: "reverb",
   category: "reverb",
-  name: "리버브",
+  name: "Reverb",
   color: "#7356ad",
   description: "방 안에서 연주하는 것처럼 소리 뒤에 공간의 울림을 붙여요.",
   listenFor:

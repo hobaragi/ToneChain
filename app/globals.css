@@ -326,13 +326,6 @@ input:disabled {
 
 .record-controls,
 .transport-controls,
-.pedal-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
 .record-controls {
   justify-content: flex-end;
 }
@@ -340,7 +333,6 @@ input:disabled {
 .record-controls button,
 .transport-controls button,
 .comparison-toggle button,
-.pedal-controls button,
 .library-pedal,
 .auto-match-toggle,
 .primary-button,
@@ -359,7 +351,6 @@ input:disabled {
 
 .record-controls button:hover:not(:disabled),
 .transport-controls button:hover:not(:disabled),
-.pedal-controls button:hover:not(:disabled),
 .library-pedal:hover:not(:disabled),
 .auto-match-toggle:hover:not(:disabled) {
   border-color: var(--amber);
@@ -615,21 +606,6 @@ input:disabled {
 .pedal-card.is-bypassed {
   filter: saturate(0.35);
   opacity: 0.62;
-}
-
-.pedal-card .pedal-controls {
-  align-self: end;
-  justify-content: center;
-}
-
-.pedal-card .pedal-controls button {
-  min-height: 30px;
-  padding: 0 8px;
-  border-color: rgb(0 0 0 / 0.35);
-  background: rgb(255 255 255 / 0.18);
-  color: #101112;
-  box-shadow: none;
-  font-size: 11px;
 }
 
 .footswitch {
@@ -1379,13 +1355,6 @@ input:disabled {
   text-align: center;
 }
 
-.pedal-drag-handle {
-  color: rgb(0 0 0 / 0.58);
-  font-size: 10px;
-  font-weight: 900;
-  text-align: center;
-}
-
 .pedal-status-light {
   width: 9px;
   height: 9px;
@@ -1406,39 +1375,6 @@ input:disabled {
   letter-spacing: -0.02em;
 }
 
-.pedal-state {
-  font-family: Consolas, monospace;
-  font-size: 9px;
-  font-weight: 900;
-}
-
-.pedal-mini-knobs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-  margin: 14px 0;
-}
-
-.pedal-mini-knobs > span {
-  display: grid;
-  gap: 4px;
-  justify-items: center;
-}
-
-.pedal-mini-knobs i {
-  display: block;
-  width: 24px;
-  height: 24px;
-  border: 3px solid #222;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #666, #171717 70%);
-}
-
-.pedal-mini-knobs small {
-  font-size: 7px;
-  font-weight: 900;
-}
-
 .inspector-heading {
   padding-bottom: 13px;
   border-bottom: 1px solid #3b3f41;
@@ -1454,21 +1390,6 @@ input:disabled {
   height: 42px;
   border-radius: 999px;
   background: var(--pedal-color, var(--amber));
-}
-
-.inspector-state {
-  padding: 4px 7px;
-  border-radius: 999px;
-  background: #373a3c;
-  color: #adb0b1;
-  font-family: Consolas, monospace;
-  font-size: 9px;
-  font-weight: 900;
-}
-
-.inspector-state.is-on {
-  background: rgb(102 209 141 / 0.13);
-  color: var(--green);
 }
 
 .inspector-empty {
@@ -1905,22 +1826,8 @@ input:disabled {
   display: none;
 }
 
-.pedal-drag-handle {
-  font-size: 8px;
-}
-
 .pedal-name {
   font-size: 12px;
-}
-
-.pedal-mini-knobs {
-  gap: 3px;
-  margin: 9px 0;
-}
-
-.pedal-mini-knobs i {
-  width: 20px;
-  height: 20px;
 }
 
 .footswitch {
@@ -1929,15 +1836,6 @@ input:disabled {
   margin: 7px auto;
   border-width: 3px !important;
   font-size: 9px;
-}
-
-.pedal-card .pedal-controls {
-  gap: 4px;
-}
-
-.pedal-card .pedal-controls button {
-  min-height: 26px;
-  padding-inline: 6px;
 }
 
 .empty-board {
@@ -2139,5 +2037,442 @@ input:disabled {
 
   .library-category-heading p {
     font-size: 7px;
+  }
+}
+/* Fixed six-slot pedalboard and rotary controls */
+.library-pedal.is-pending {
+  border-color: var(--amber);
+  background: linear-gradient(180deg, #55401f, #302516);
+  box-shadow: 0 0 0 2px rgb(244 180 63 / 0.2), 0 6px 16px rgb(0 0 0 / 0.28);
+}
+
+.pedalboard-panel {
+  position: relative;
+  min-height: 430px;
+  padding-bottom: 68px;
+  overflow: hidden;
+}
+
+.pedal-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  min-height: 314px;
+  gap: 7px;
+  margin: 0;
+  padding: 12px 0 2px;
+  list-style: none;
+}
+
+.pedal-slot {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 300px;
+  place-items: center;
+  border: 1px dashed #4c5152;
+  border-radius: 12px;
+  background: rgb(4 6 7 / 0.2);
+  transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+}
+
+.pedal-slot.has-pedal {
+  border-color: transparent;
+  background: transparent;
+}
+
+.pedal-slot.is-placement-ready {
+  border-color: rgb(244 180 63 / 0.72);
+  background: rgb(244 180 63 / 0.06);
+  cursor: pointer;
+}
+
+.pedal-slot.is-drop-target {
+  border-color: var(--amber-soft);
+  background: rgb(244 180 63 / 0.12);
+  box-shadow: inset 0 0 0 2px rgb(244 180 63 / 0.18);
+}
+
+.slot-number {
+  position: absolute;
+  z-index: 3;
+  top: 7px;
+  left: 8px;
+  color: rgb(239 236 224 / 0.5);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 8px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.empty-slot-button {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 298px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #747a78;
+  cursor: pointer;
+}
+
+.empty-slot-button:hover,
+.empty-slot-button:focus-visible {
+  background: rgb(255 255 255 / 0.035);
+  color: var(--amber-soft);
+  outline: 2px solid var(--amber);
+  outline-offset: -4px;
+}
+
+.empty-slot-plus {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+  font-size: 25px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.pedal-slot .pedal-card {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  min-height: 300px;
+  height: 100%;
+  gap: 6px;
+  grid-template-rows: auto 1fr auto;
+  padding: 10px 7px 9px;
+  border-radius: 12px;
+}
+
+.pedal-slot .pedal-card:focus-visible {
+  outline: 3px solid #fff4bf;
+  outline-offset: 2px;
+}
+
+.pedal-card-header {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  justify-items: center;
+}
+
+.pedal-card-header .pedal-status-light {
+  width: 9px;
+  height: 9px;
+  margin: 0;
+  border: 1px solid rgb(0 0 0 / 0.55);
+  border-radius: 50%;
+  background: #242827;
+  box-shadow: none;
+}
+
+.pedal-card-header .pedal-status-light.is-on {
+  background: #a8ff72;
+  box-shadow: 0 0 10px #8eff53;
+}
+
+.pedal-card-main {
+  min-width: 0;
+  min-height: 28px;
+  padding: 2px 3px;
+}
+
+.pedal-card-main:focus-visible {
+  outline: 2px solid rgb(19 20 19 / 0.82);
+  outline-offset: 1px;
+}
+
+.pedal-name {
+  overflow: hidden;
+  font-size: clamp(9px, 0.78vw, 12px);
+  line-height: 1.08;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pedal-card-knobs {
+  display: flex;
+  min-width: 0;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 2px;
+  flex-wrap: wrap;
+  padding: 5px 0;
+}
+
+.rotary-control {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  justify-items: center;
+  color: #f4f1e7;
+  text-align: center;
+}
+
+.rotary-control.is-compact {
+  flex: 0 1 31%;
+  gap: 2px;
+  color: #151615;
+}
+
+.rotary-label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rotary-control.is-compact .rotary-label {
+  font-size: 7px;
+}
+
+.rotary-knob {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  border: 3px solid #727675;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 28%, #727675 0 10%, transparent 11%),
+    radial-gradient(circle at 38% 32%, #4d5150, #151716 67%, #080909 70%);
+  cursor: ns-resize;
+  box-shadow: inset 0 0 0 2px #080909, 0 5px 9px rgb(0 0 0 / 0.35);
+  touch-action: none;
+  user-select: none;
+}
+
+.rotary-control.is-compact .rotary-knob {
+  width: 34px;
+  height: 34px;
+  border-width: 2px;
+  box-shadow: inset 0 0 0 1px #080909, 0 3px 5px rgb(0 0 0 / 0.35);
+}
+
+.rotary-knob:focus-visible {
+  outline: 3px solid var(--amber-soft);
+  outline-offset: 3px;
+}
+
+.rotary-knob-indicator {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  transform: rotate(var(--knob-rotation));
+  transition: transform 50ms linear;
+}
+
+.rotary-knob-indicator::before {
+  position: absolute;
+  top: 1px;
+  left: 50%;
+  width: 3px;
+  height: 15px;
+  border-radius: 999px;
+  background: #f2bd51;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.rotary-control.is-compact .rotary-knob-indicator {
+  inset: 2px;
+}
+
+.rotary-control.is-compact .rotary-knob-indicator::before {
+  width: 2px;
+  height: 8px;
+}
+
+.rotary-value {
+  color: var(--amber-soft);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.rotary-control.is-compact .rotary-value {
+  max-width: 100%;
+  overflow: hidden;
+  color: #171817;
+  font-size: 7px;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pedal-slot .footswitch {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  margin: 2px auto 0;
+  padding: 0 !important;
+  place-items: center;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.footswitch-metal {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border: 4px solid #555b5a;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #f5f7f4, #909594 55%, #343736 75%);
+  box-shadow: 0 4px 0 #232525, 0 6px 8px rgb(0 0 0 / 0.35);
+}
+
+.footswitch:active .footswitch-metal {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #232525, 0 2px 4px rgb(0 0 0 / 0.3);
+}
+
+.footswitch:focus-visible {
+  outline: none;
+}
+
+.footswitch:focus-visible .footswitch-metal {
+  outline: 3px solid #fff4bf;
+  outline-offset: 3px;
+}
+
+.trash-drop-zone {
+  position: absolute;
+  z-index: 5;
+  bottom: 10px;
+  left: 50%;
+  display: grid;
+  width: min(420px, 70%);
+  height: 52px;
+  min-height: 0;
+  padding: 0;
+  place-items: center;
+  border: 1px dashed #8b5550;
+  border-radius: 12px;
+  background: rgb(94 38 35 / 0.25);
+  color: #db8580;
+  cursor: move;
+  transform: translateX(-50%);
+  transition: background 100ms ease, border-color 100ms ease, transform 100ms ease;
+}
+
+.trash-drop-zone.is-active {
+  border-color: #ff8e86;
+  background: rgb(171 57 49 / 0.48);
+  color: #fff2ef;
+  transform: translateX(-50%) scale(1.08);
+}
+
+.trash-drop-zone:focus-visible {
+  outline: 2px solid #ffaaa4;
+  outline-offset: 2px;
+}
+
+.trash-can-icon {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 21px;
+  border: 2px solid currentcolor;
+  border-top: 0;
+  border-radius: 2px 2px 4px 4px;
+}
+
+.trash-can-icon::before {
+  position: absolute;
+  top: -6px;
+  left: -4px;
+  width: 24px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentcolor;
+  content: "";
+}
+
+.trash-can-icon::after {
+  position: absolute;
+  top: -10px;
+  left: 5px;
+  width: 7px;
+  height: 4px;
+  border: 2px solid currentcolor;
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+  content: "";
+}
+
+.trash-can-icon i,
+.trash-can-icon i::before {
+  position: absolute;
+  top: 4px;
+  width: 2px;
+  height: 12px;
+  border-radius: 2px;
+  background: currentcolor;
+  content: "";
+}
+
+.trash-can-icon i {
+  left: 5px;
+}
+
+.trash-can-icon i::before {
+  top: 0;
+  left: 6px;
+}
+
+.knob-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.inspector-knob {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid #3d4141;
+  border-radius: 10px;
+  background: rgb(10 12 12 / 0.32);
+}
+
+.inspector-knob .knob-help {
+  margin: 0;
+  color: #b9bbb6;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+@media (max-width: 1240px) and (min-width: 1100px) {
+  .pedal-slot-grid {
+    gap: 4px;
+  }
+
+  .pedal-slot .pedal-card {
+    padding-inline: 4px;
+  }
+
+  .pedal-card-knobs {
+    column-gap: 0;
+  }
+
+  .rotary-control.is-compact .rotary-knob {
+    width: 31px;
+    height: 31px;
   }
 }

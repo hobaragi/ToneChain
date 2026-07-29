@@ -12,7 +12,7 @@ import type { PedalDefinition, PedalState } from "../../types.ts";
 export const distortionDefinition: PedalDefinition = {
   type: "distortion",
   category: "drive",
-  name: "디스토션",
+  name: "Distortion",
   color: "#c84f58",
   description:
     "원음을 더 세게 눌러 두껍고 강한 왜곡을 만들어요. 작은 연주도 고르게 힘 있게 들려요.",

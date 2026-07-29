@@ -12,7 +12,7 @@ import type { PedalDefinition, PedalState } from "../../types.ts";
 export const delayDefinition: PedalDefinition = {
   type: "delay",
   category: "delay",
-  name: "딜레이",
+  name: "Delay",
   color: "#4389b9",
   description: "방금 친 소리를 조금 늦게 되돌려 메아리처럼 들려줘요.",
   listenFor: "연주 뒤에 같은 음이 작아지며 되풀이되는지 들어보세요.",

@@ -64,12 +64,12 @@ test("server-renders the Korean ToneChain workbench", async () => {
   assert.match(html, /내 페달보드/);
   assert.match(html, /추천 6개 채우기/);
   for (const gearName of [
-    "오버드라이브",
-    "디스토션",
-    "앰프",
-    "캐비닛",
-    "딜레이",
-    "리버브",
+    "Overdrive",
+    "Distortion",
+    "Amp",
+    "Cabinet",
+    "Delay",
+    "Reverb",
   ]) {
     assert.match(html, new RegExp(gearName));
   }
@@ -79,6 +79,29 @@ test("server-renders the Korean ToneChain workbench", async () => {
   assert.doesNotMatch(html, /Your site is taking shape|Building your site/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/);
   assert.doesNotMatch(html, /<input[^>]+type=["']file["']/i);
+
+  const libraryButtonClasses = [
+    ...html.matchAll(
+      /<button\b[^>]*\bclass="([^"]*\blibrary-pedal\b[^"]*)"/gi,
+    ),
+  ].map((match) => match[1]);
+  assert.equal(libraryButtonClasses.length, 6);
+
+  const allowedLibraryClasses = new Set([
+    "library-pedal",
+    "is-installed",
+    "is-pending",
+    "is-dragging",
+  ]);
+  for (const className of libraryButtonClasses) {
+    assert.doesNotMatch(className, /}/);
+    const classTokens = className.trim().split(/\s+/);
+    assert.equal(classTokens[0], "library-pedal");
+    assert.ok(
+      classTokens.every((token) => allowedLibraryClasses.has(token)),
+      `unexpected library pedal class: ${className}`,
+    );
+  }
 });
 
 test("keeps the MVP recording and safety limits explicit", async () => {

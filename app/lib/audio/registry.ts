@@ -42,27 +42,27 @@ const PLUGINS_BY_TYPE = Object.fromEntries(
 export const EFFECT_CATEGORY_DEFINITIONS: readonly EffectCategoryDefinition[] = [
   {
     id: "drive",
-    name: "드라이브",
+    name: "DRIVE",
     description: "소리를 밀고 찌그러뜨려요",
   },
   {
     id: "amp",
-    name: "앰프",
+    name: "AMP",
     description: "기본 힘과 EQ",
   },
   {
     id: "cabinet",
-    name: "캐비닛",
+    name: "CABINET",
     description: "스피커처럼 끝을 다듬어요",
   },
   {
     id: "delay",
-    name: "딜레이",
+    name: "DELAY",
     description: "반복되는 메아리",
   },
   {
     id: "reverb",
-    name: "리버브",
+    name: "REVERB",
     description: "공간 울림",
   },
 ];

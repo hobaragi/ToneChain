@@ -7,9 +7,10 @@ import {
   useState,
   type CSSProperties,
   type DragEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
-  type PedalState,
   type PedalType,
   EFFECT_CATEGORY_DEFINITIONS,
   PEDAL_DEFINITIONS,
@@ -18,6 +19,15 @@ import {
   InputRecorder,
   ToneChainAudioEngine,
 } from "../lib/tonechain-audio";
+import {
+  PEDALBOARD_SLOT_COUNT,
+  getPedalAtSlot,
+  moveOrSwapPedal,
+  pedalsInSignalOrder,
+  placePedalInSlot,
+  removePedalFromLayout,
+  type SlottedPedal,
+} from "../lib/pedalboard-layout";
 
 type InputStatus = "idle" | "opening" | "ready" | "switching";
 type CaptureStatus = "idle" | "countdown" | "recording" | "complete";
@@ -29,6 +39,23 @@ type DragPayload = {
 
 type PedalColorStyle = CSSProperties & {
   "--pedal-color": string;
+};
+
+type RotaryStyle = CSSProperties & {
+  "--knob-rotation": string;
+};
+
+type RotaryKnobProps = {
+  id: string;
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+  description: string;
+  onChange: (value: number) => void;
+  compact?: boolean;
 };
 
 const RECORDING_MS = 8_000;
@@ -55,6 +82,154 @@ function formatKnobValue(value: number, unit: string) {
   return unit ? `${shownValue} ${unit}` : String(shownValue);
 }
 
+function roundKnobValue(
+  value: number,
+  min: number,
+  max: number,
+  step: number,
+) {
+  const safeStep = step > 0 ? step : 1;
+  const stepCount = Math.round((clamp(value, min, max) - min) / safeStep);
+  const precision = Math.max(
+    String(safeStep).split(".")[1]?.length ?? 0,
+    String(min).split(".")[1]?.length ?? 0,
+  );
+
+  return Number(
+    clamp(min + stepCount * safeStep, min, max).toFixed(precision),
+  );
+}
+
+function RotaryKnob({
+  id,
+  label,
+  value,
+  min,
+  max,
+  step,
+  unit,
+  description,
+  onChange,
+  compact = false,
+}: RotaryKnobProps) {
+  const dragRef = useRef<{
+    pointerId: number;
+    startY: number;
+    startValue: number;
+  } | null>(null);
+  const valueRange = Math.max(max - min, step);
+  const progress = clamp((value - min) / valueRange, 0, 1);
+  const rotation = -135 + progress * 270;
+  const labelId = `${id}-label`;
+  const descriptionId = `${id}-description`;
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.focus();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startValue: value,
+    };
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    const travel = (drag.startY - event.clientY) / 150;
+    onChange(roundKnobValue(drag.startValue + travel * valueRange, min, max, step));
+  };
+
+  const finishPointerDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.pointerId !== event.pointerId) {
+      return;
+    }
+
+    event.stopPropagation();
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    dragRef.current = null;
+  };
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    let nextValue: number | null = null;
+
+    if (event.key === "ArrowUp" || event.key === "ArrowRight") {
+      nextValue = value + step;
+    } else if (event.key === "ArrowDown" || event.key === "ArrowLeft") {
+      nextValue = value - step;
+    } else if (event.key === "Home") {
+      nextValue = min;
+    } else if (event.key === "End") {
+      nextValue = max;
+    }
+
+    if (nextValue === null) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    onChange(roundKnobValue(nextValue, min, max, step));
+  };
+
+  return (
+    <div className={`rotary-control${compact ? " is-compact" : ""}`}>
+      <span id={labelId} className="rotary-label">
+        {label}
+      </span>
+      <div
+        id={id}
+        className="rotary-knob"
+        role="slider"
+        tabIndex={0}
+        draggable={false}
+        aria-labelledby={labelId}
+        aria-describedby={descriptionId}
+        aria-orientation="vertical"
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        aria-valuetext={formatKnobValue(value, unit)}
+        title={`${label}: ${description}`}
+        style={{ "--knob-rotation": `${rotation}deg` } as RotaryStyle}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishPointerDrag}
+        onPointerCancel={finishPointerDrag}
+        onLostPointerCapture={() => {
+          dragRef.current = null;
+        }}
+        onKeyDown={handleKeyDown}
+        onClick={(event) => event.stopPropagation()}
+        onDragStart={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+      >
+        <span className="rotary-knob-indicator" aria-hidden="true" />
+      </div>
+      <output className="rotary-value" htmlFor={id}>
+        {formatKnobValue(value, unit)}
+      </output>
+      <span id={descriptionId} className="sr-only">
+        {description}
+      </span>
+    </div>
+  );
+}
 function getFriendlyAudioError(error: unknown, action: "connect" | "record") {
   const errorName = error instanceof DOMException ? error.name : "";
 
@@ -142,7 +317,7 @@ function getDeviceName(device: MediaDeviceInfo, index: number) {
 export function ToneChainApp() {
   const recorderRef = useRef<InputRecorder | null>(null);
   const engineRef = useRef<ToneChainAudioEngine | null>(null);
-  const pedalsRef = useRef<PedalState[]>([]);
+  const pedalsRef = useRef<SlottedPedal[]>([]);
   const recordingRunRef = useRef(0);
   const recordingPeakRef = useRef(Number.NEGATIVE_INFINITY);
   const playbackBusyRef = useRef(false);
@@ -165,7 +340,7 @@ export function ToneChainApp() {
   const [takeFeedback, setTakeFeedback] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const [pedals, setPedals] = useState<PedalState[]>([]);
+  const [pedals, setPedals] = useState<SlottedPedal[]>([]);
   const [selectedPedalType, setSelectedPedalType] =
     useState<PedalType | null>(null);
   const [compareMode, setCompareMode] = useState<CompareMode>("dry");
@@ -176,8 +351,13 @@ export function ToneChainApp() {
   const [isPlaybackStarting, setIsPlaybackStarting] = useState(false);
   const [playbackPosition, setPlaybackPosition] = useState(0);
 
+  const [pendingPedalType, setPendingPedalType] =
+    useState<PedalType | null>(null);
   const [draggingType, setDraggingType] = useState<PedalType | null>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [draggingSource, setDraggingSource] =
+    useState<DragPayload["source"] | null>(null);
+  const [dragOverSlot, setDragOverSlot] = useState<number | null>(null);
+  const [trashDropActive, setTrashDropActive] = useState(false);
   const [boardMessage, setBoardMessage] = useState(
     "페달보드는 비어 있어요.",
   );
@@ -246,7 +426,7 @@ export function ToneChainApp() {
 
   useEffect(() => {
     pedalsRef.current = pedals;
-    engineRef.current?.setPedals(pedals);
+    engineRef.current?.setPedals(pedalsInSignalOrder(pedals));
   }, [pedals]);
 
   useEffect(() => {
@@ -411,7 +591,7 @@ export function ToneChainApp() {
 
       const engine = ensureEngine();
       const duration = await engine.loadRecording(recordingBlob);
-      engine.setPedals(pedalsRef.current);
+      engine.setPedals(pedalsInSignalOrder(pedalsRef.current));
       engine.setCompare(compareMode);
       engine.setAutoMatch(autoMatch);
       engine.setMasterDb(masterDb);
@@ -528,35 +708,77 @@ export function ToneChainApp() {
     setCompareMode(mode);
   };
 
-  const addPedal = (type: PedalType, targetIndex?: number) => {
+  const selectPedalForPlacement = (type: PedalType) => {
     if (pedals.some((pedal) => pedal.type === type)) {
       setSelectedPedalType(type);
+      setPendingPedalType(null);
       setBoardMessage(
         `${PEDAL_DEFINITIONS[type].name}은 이미 보드에 있어요.`,
       );
       return;
     }
 
-    setPedals((currentPedals) => {
-      const nextPedals = [...currentPedals];
-      const insertAt =
-        typeof targetIndex === "number"
-          ? clamp(targetIndex, 0, nextPedals.length)
-          : nextPedals.length;
-      nextPedals.splice(insertAt, 0, createDefaultPedal(type));
-      return nextPedals;
-    });
-    setSelectedPedalType(type);
-    setCompareMode("fx");
+    if (pendingPedalType === type) {
+      setPendingPedalType(null);
+      setBoardMessage("장비 선택을 취소했어요.");
+      return;
+    }
+
+    setPendingPedalType(type);
     setBoardMessage(
-      `${PEDAL_DEFINITIONS[type].name}을 보드에 추가했어요.`,
+      `${PEDAL_DEFINITIONS[type].name} 선택됨. 원하는 빈 슬롯을 고르세요.`,
     );
   };
 
-  const removePedal = (type: PedalType) => {
+  const placePedal = (type: PedalType, slotIndex: number) => {
+    if (pedals.some((pedal) => pedal.type === type)) {
+      setSelectedPedalType(type);
+      setPendingPedalType(null);
+      setBoardMessage(
+        `${PEDAL_DEFINITIONS[type].name}은 이미 보드에 있어요.`,
+      );
+      return;
+    }
+
+    if (getPedalAtSlot(pedals, slotIndex)) {
+      setBoardMessage(`${slotIndex + 1}번 슬롯은 이미 차 있어요.`);
+      return;
+    }
+
     setPedals((currentPedals) =>
-      currentPedals.filter((pedal) => pedal.type !== type),
+      placePedalInSlot(
+        currentPedals,
+        createDefaultPedal(type),
+        slotIndex,
+      ),
     );
+    setSelectedPedalType(type);
+    setPendingPedalType(null);
+    setCompareMode("fx");
+    setBoardMessage(
+      `${PEDAL_DEFINITIONS[type].name}을 ${slotIndex + 1}번 슬롯에 놓았어요.`,
+    );
+  };
+
+  const handleEmptySlotClick = (slotIndex: number) => {
+    if (!pendingPedalType) {
+      setBoardMessage("보관함에서 장비를 먼저 고른 뒤 빈 슬롯을 눌러 주세요.");
+      return;
+    }
+
+    placePedal(pendingPedalType, slotIndex);
+  };
+
+  const removePedal = (type: PedalType) => {
+    const remainingPedals = pedals
+      .filter((pedal) => pedal.type !== type)
+      .sort((left, right) => left.slotIndex - right.slotIndex);
+    setPedals((currentPedals) =>
+      removePedalFromLayout(currentPedals, type),
+    );
+    if (selectedPedalType === type) {
+      setSelectedPedalType(remainingPedals[0]?.type ?? null);
+    }
     setBoardMessage(`${PEDAL_DEFINITIONS[type].name}을 보드에서 뺐어요.`);
   };
 
@@ -600,65 +822,16 @@ export function ToneChainApp() {
     );
   };
 
-  const movePedal = (type: PedalType, targetIndex: number) => {
-    setPedals((currentPedals) => {
-      const fromIndex = currentPedals.findIndex(
-        (pedal) => pedal.type === type,
-      );
-      if (fromIndex < 0) {
-        return currentPedals;
-      }
-
-      const nextPedals = [...currentPedals];
-      const [movingPedal] = nextPedals.splice(fromIndex, 1);
-      const adjustedTarget =
-        fromIndex < targetIndex ? targetIndex - 1 : targetIndex;
-      nextPedals.splice(
-        clamp(adjustedTarget, 0, nextPedals.length),
-        0,
-        movingPedal,
-      );
-      return nextPedals;
-    });
-    setBoardMessage(
-      `${PEDAL_DEFINITIONS[type].name}의 연결 순서를 바꿨어요.`,
-    );
-  };
-
-  const movePedalBy = (type: PedalType, direction: -1 | 1) => {
-    const currentIndex = pedals.findIndex((pedal) => pedal.type === type);
-    const nextIndex = currentIndex + direction;
-    if (
-      currentIndex < 0 ||
-      nextIndex < 0 ||
-      nextIndex >= pedals.length
-    ) {
-      return;
-    }
-
-    setPedals((currentPedals) => {
-      const nextPedals = [...currentPedals];
-      [nextPedals[currentIndex], nextPedals[nextIndex]] = [
-        nextPedals[nextIndex],
-        nextPedals[currentIndex],
-      ];
-      return nextPedals;
-    });
-    setBoardMessage(
-      `${PEDAL_DEFINITIONS[type].name}을 ${
-        direction < 0 ? "왼쪽" : "오른쪽"
-      }으로 옮겼어요.`,
-    );
-  };
-
   const resetRecommendedChain = () => {
     setPedals(
-      PEDAL_TYPES.map((type) => ({
+      PEDAL_TYPES.map((type, slotIndex) => ({
         ...createDefaultPedal(type),
         enabled: false,
+        slotIndex,
       })),
     );
     setSelectedPedalType("overdrive");
+    setPendingPedalType(null);
     setCompareMode("fx");
     setBoardMessage(
       "추천 6개 체인을 채웠어요. 전체를 끈 상태에서 하나씩 켜며 비교해 보세요.",
@@ -668,6 +841,7 @@ export function ToneChainApp() {
   const clearChain = () => {
     setPedals([]);
     setSelectedPedalType(null);
+    setPendingPedalType(null);
     setCompareMode("dry");
     setBoardMessage("페달보드를 모두 비웠어요.");
   };
@@ -678,6 +852,8 @@ export function ToneChainApp() {
   ) => {
     dragPayloadRef.current = payload;
     setDraggingType(payload.type);
+    setDraggingSource(payload.source);
+    setTrashDropActive(false);
     event.dataTransfer.effectAllowed =
       payload.source === "library" ? "copy" : "move";
     event.dataTransfer.setData(
@@ -710,12 +886,14 @@ export function ToneChainApp() {
   const finishDrag = () => {
     dragPayloadRef.current = null;
     setDraggingType(null);
-    setDragOverIndex(null);
+    setDraggingSource(null);
+    setDragOverSlot(null);
+    setTrashDropActive(false);
   };
 
-  const handleDrop = (
+  const handleSlotDrop = (
     event: DragEvent<HTMLElement>,
-    targetIndex: number,
+    targetSlotIndex: number,
   ) => {
     event.preventDefault();
     event.stopPropagation();
@@ -725,19 +903,55 @@ export function ToneChainApp() {
       return;
     }
 
+    const targetPedal = getPedalAtSlot(pedals, targetSlotIndex);
+
     if (payload.source === "library") {
-      addPedal(payload.type, targetIndex);
+      if (targetPedal) {
+        setBoardMessage(`${targetSlotIndex + 1}번 슬롯은 이미 차 있어요.`);
+      } else {
+        placePedal(payload.type, targetSlotIndex);
+      }
     } else {
-      movePedal(payload.type, targetIndex);
+      const movingPedal = pedals.find(
+        (pedal) => pedal.type === payload.type,
+      );
+      if (movingPedal && movingPedal.slotIndex !== targetSlotIndex) {
+        setPedals((currentPedals) =>
+          moveOrSwapPedal(
+            currentPedals,
+            payload.type,
+            targetSlotIndex,
+          ),
+        );
+        setSelectedPedalType(payload.type);
+        setPendingPedalType(null);
+        setBoardMessage(
+          targetPedal
+            ? `${PEDAL_DEFINITIONS[payload.type].name}과 ${PEDAL_DEFINITIONS[targetPedal.type].name}의 자리를 바꿨어요.`
+            : `${PEDAL_DEFINITIONS[payload.type].name}을 ${targetSlotIndex + 1}번 슬롯으로 옮겼어요.`,
+        );
+      }
     }
 
     finishDrag();
   };
 
+  const handleTrashDrop = (event: DragEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const payload = readDragPayload(event);
+    if (payload?.source === "board") {
+      removePedal(payload.type);
+    }
+    finishDrag();
+  };
   const levelFeedback = getLevelFeedback(inputLevelDb);
+  const orderedPedals = [...pedals].sort(
+    (left, right) => left.slotIndex - right.slotIndex,
+  );
   const selectedPedal =
     pedals.find((pedal) => pedal.type === selectedPedalType) ??
-    pedals[0] ??
+    orderedPedals[0] ??
     null;
   const activeSelectedPedalType = selectedPedal?.type ?? null;
   const selectedDefinition = selectedPedal
@@ -1153,7 +1367,7 @@ export function ToneChainApp() {
                   </div>
                 </div>
                 <p className="panel-help">
-                  장비를 클릭하거나 보드로 끌어 놓으세요. 같은 장비는 한 번만 쓸 수 있어요.
+                  장비를 클릭한 뒤 빈 슬롯을 고르거나, 원하는 빈 슬롯으로 끌어 놓으세요.
                 </p>
                 <div className="library-category-grid">
                   {EFFECT_CATEGORY_DEFINITIONS.map((category) => {
@@ -1186,6 +1400,8 @@ export function ToneChainApp() {
                                 className={`library-pedal${
                                   isInstalled ? " is-installed" : ""
                                 }${
+                                  pendingPedalType === type ? " is-pending" : ""
+                                }${
                                   draggingType === type ? " is-dragging" : ""
                                 }`}
                                 style={
@@ -1193,7 +1409,8 @@ export function ToneChainApp() {
                                     "--pedal-color": definition.color,
                                   } as PedalColorStyle
                                 }
-                                onClick={() => addPedal(type)}
+                                onClick={() => selectPedalForPlacement(type)}
+                                aria-pressed={pendingPedalType === type}
                                 draggable={!isInstalled}
                                 onDragStart={(event) =>
                                   beginDrag(event, {
@@ -1208,14 +1425,22 @@ export function ToneChainApp() {
                                 <span className="library-pedal-copy">
                                   <strong>{definition.name}</strong>
                                   <small>
-                                    {isInstalled ? "보드에 있음" : "클릭해 추가"}
+                                    {isInstalled
+                                      ? "보드에 있음"
+                                      : pendingPedalType === type
+                                        ? "빈 슬롯 선택"
+                                        : "클릭해 배치"}
                                   </small>
                                 </span>
                                 <span
                                   className="library-pedal-action"
                                   aria-hidden="true"
                                 >
-                                  {isInstalled ? "✓" : "+"}
+                                  {isInstalled
+                                    ? "✓"
+                                    : pendingPedalType === type
+                                      ? "●"
+                                      : "+"}
                                 </span>
                               </button>
                             );
@@ -1252,15 +1477,6 @@ export function ToneChainApp() {
               <div
                 className="pedalboard-panel"
                 aria-labelledby="pedalboard-title"
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  event.dataTransfer.dropEffect =
-                    dragPayloadRef.current?.source === "library"
-                      ? "copy"
-                      : "move";
-                  setDragOverIndex(pedals.length);
-                }}
-                onDrop={(event) => handleDrop(event, pedals.length)}
               >
                 <div className="panel-heading is-compact">
                   <div>
@@ -1276,165 +1492,311 @@ export function ToneChainApp() {
                 </div>
 
                 <ol
-                  className={`pedal-chain-list${
-                    dragOverIndex === pedals.length
-                      ? " has-end-drop-target"
-                      : ""
-                  }`}
-                  aria-label="현재 이펙터 연결 순서"
+                  className="pedal-slot-grid"
+                  aria-label="왼쪽에서 오른쪽으로 이어지는 6칸 이펙터 보드"
                 >
-                  {pedals.length === 0 ? (
-                    <li className="empty-board">
-                      <span className="empty-board-icon" aria-hidden="true">
-                        +
-                      </span>
-                      <strong>아직 연결된 페달이 없어요</strong>
-                      <p>
-                        왼쪽 보관함에서 첫 페달을 클릭하거나 여기로 끌어
-                        놓으세요.
-                      </p>
-                    </li>
-                  ) : null}
+                  {Array.from(
+                    { length: PEDALBOARD_SLOT_COUNT },
+                    (_, slotIndex) => {
+                      const pedal = getPedalAtSlot(pedals, slotIndex);
+                      const definition = pedal
+                        ? PEDAL_DEFINITIONS[pedal.type]
+                        : null;
+                      const isSelected = pedal
+                        ? activeSelectedPedalType === pedal.type
+                        : false;
 
-                  {pedals.map((pedal, index) => {
-                    const definition = PEDAL_DEFINITIONS[pedal.type];
-                    const isSelected =
-                      activeSelectedPedalType === pedal.type;
-
-                    return (
-                      <li
-                        key={pedal.type}
-                        className={`pedal-chain-item${
-                          dragOverIndex === index
-                            ? " is-drop-target"
-                            : ""
-                        }`}
-                        onDragOver={(event) => {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          setDragOverIndex(index);
-                        }}
-                        onDrop={(event) => handleDrop(event, index)}
-                      >
-                        {index > 0 ? (
-                          <span
-                            className="signal-arrow"
-                            aria-hidden="true"
-                          >
-                            →
-                          </span>
-                        ) : null}
-                        <article
-                          className={`pedal-card${
-                            isSelected ? " is-selected" : ""
-                          }${pedal.enabled ? "" : " is-bypassed"}${
-                            draggingType === pedal.type
-                              ? " is-dragging"
+                      return (
+                        <li
+                          key={slotIndex}
+                          className={`pedal-slot${
+                            pedal ? " has-pedal" : ""
+                          }${
+                            !pedal && pendingPedalType
+                              ? " is-placement-ready"
+                              : ""
+                          }${
+                            dragOverSlot === slotIndex
+                              ? " is-drop-target"
                               : ""
                           }`}
-                          style={
-                            {
-                              "--pedal-color": definition.color,
-                            } as PedalColorStyle
-                          }
-                          draggable
-                          onDragStart={(event) =>
-                            beginDrag(event, {
-                              source: "board",
-                              type: pedal.type,
-                            })
-                          }
-                          onDragEnd={finishDrag}
-                        >
-                          <div className="pedal-drag-handle">
-                            <span aria-hidden="true">⋮⋮</span> 드래그
-                          </div>
-                          <button
-                            type="button"
-                            className="pedal-card-main"
-                            onClick={() =>
-                              setSelectedPedalType(pedal.type)
+                          data-slot-index={slotIndex}
+                          onDragOver={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            event.dataTransfer.dropEffect =
+                              dragPayloadRef.current?.source === "library"
+                                ? pedal
+                                  ? "none"
+                                  : "copy"
+                                : "move";
+                            setDragOverSlot(slotIndex);
+                          }}
+                          onDragLeave={(event) => {
+                            if (
+                              !event.currentTarget.contains(
+                                event.relatedTarget as Node,
+                              )
+                            ) {
+                              setDragOverSlot((currentSlot) =>
+                                currentSlot === slotIndex ? null : currentSlot,
+                              );
                             }
-                            aria-pressed={isSelected}
-                          >
-                            <span className="pedal-status-light" />
-                            <span className="pedal-name">
-                              {definition.name}
-                            </span>
-                            <span className="pedal-state">
-                              {pedal.enabled ? "ON" : "BYPASS"}
-                            </span>
-                          </button>
+                          }}
+                          onDrop={(event) =>
+                            handleSlotDrop(event, slotIndex)
+                          }
+                        >
+                          <span className="slot-number" aria-hidden="true">
+                            {String(slotIndex + 1).padStart(2, "0")}
+                          </span>
 
-                          <div
-                            className="pedal-mini-knobs"
-                            aria-hidden="true"
-                          >
-                            {definition.knobs.slice(0, 3).map((knob) => (
-                              <span key={knob.key}>
-                                <i />
-                                <small>{knob.name}</small>
+                          {pedal && definition ? (
+                            <article
+                              className={`pedal-card${
+                                isSelected ? " is-selected" : ""
+                              }${
+                                pedal.enabled ? "" : " is-bypassed"
+                              }${
+                                draggingType === pedal.type
+                                  ? " is-dragging"
+                                  : ""
+                              }`}
+                              style={
+                                {
+                                  "--pedal-color": definition.color,
+                                } as PedalColorStyle
+                              }
+                              data-pedal-type={pedal.type}
+                              data-slot-index={slotIndex}
+                              tabIndex={0}
+                              draggable
+                              aria-label={`${definition.name}, ${slotIndex + 1}번 슬롯. 방향키로 옮기고 Delete 키로 뺄 수 있어요.`}
+                              onFocus={() =>
+                                setSelectedPedalType(pedal.type)
+                              }
+                              onKeyDown={(event) => {
+                                if (event.target !== event.currentTarget) {
+                                  return;
+                                }
+
+                                if (
+                                  event.key === "Delete" ||
+                                  event.key === "Backspace"
+                                ) {
+                                  event.preventDefault();
+                                  removePedal(pedal.type);
+                                  return;
+                                }
+
+                                const direction =
+                                  event.key === "ArrowLeft"
+                                    ? -1
+                                    : event.key === "ArrowRight"
+                                      ? 1
+                                      : 0;
+                                const targetSlotIndex =
+                                  slotIndex + direction;
+                                if (
+                                  direction === 0 ||
+                                  targetSlotIndex < 0 ||
+                                  targetSlotIndex >=
+                                    PEDALBOARD_SLOT_COUNT
+                                ) {
+                                  return;
+                                }
+
+                                event.preventDefault();
+                                const targetPedal = getPedalAtSlot(
+                                  pedals,
+                                  targetSlotIndex,
+                                );
+                                setPedals((currentPedals) =>
+                                  moveOrSwapPedal(
+                                    currentPedals,
+                                    pedal.type,
+                                    targetSlotIndex,
+                                  ),
+                                );
+                                setBoardMessage(
+                                  targetPedal
+                                    ? `${definition.name}과 ${PEDAL_DEFINITIONS[targetPedal.type].name}의 자리를 바꿨어요.`
+                                    : `${definition.name}을 ${targetSlotIndex + 1}번 슬롯으로 옮겼어요.`,
+                                );
+                              }}
+                              onDragStart={(event) => {
+                                const dragTarget = event.target;
+                                if (
+                                  dragTarget instanceof Element &&
+                                  dragTarget.closest(
+                                    ".rotary-knob, .footswitch, .pedal-card-main",
+                                  )
+                                ) {
+                                  event.preventDefault();
+                                  event.stopPropagation();
+                                  return;
+                                }
+
+                                beginDrag(event, {
+                                  source: "board",
+                                  type: pedal.type,
+                                });
+                              }}
+                              onDragEnd={finishDrag}
+                            >
+                              <div className="pedal-card-header">
+                                <span
+                                  className={`pedal-status-light${
+                                    pedal.enabled ? " is-on" : ""
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                                <button
+                                  type="button"
+                                  className="pedal-card-main"
+                                  onClick={() =>
+                                    setSelectedPedalType(pedal.type)
+                                  }
+                                  aria-pressed={isSelected}
+                                >
+                                  <span className="pedal-name">
+                                    {definition.name}
+                                  </span>
+                                </button>
+                              </div>
+
+                              <div className="pedal-card-knobs">
+                                {definition.knobs.map((knob) => {
+                                  const value =
+                                    pedal.params[knob.key] ??
+                                    knob.defaultValue;
+
+                                  return (
+                                    <RotaryKnob
+                                      key={knob.key}
+                                      id={`${pedal.type}-${knob.key}-card`}
+                                      label={knob.name}
+                                      value={value}
+                                      min={knob.min}
+                                      max={knob.max}
+                                      step={knob.step}
+                                      unit={knob.unit}
+                                      description={knob.description}
+                                      compact
+                                      onChange={(nextValue) =>
+                                        updatePedalParameter(
+                                          pedal.type,
+                                          knob.key,
+                                          nextValue,
+                                        )
+                                      }
+                                    />
+                                  );
+                                })}
+                              </div>
+
+                              <button
+                                type="button"
+                                className="footswitch"
+                                draggable={false}
+                                onPointerDown={(event) =>
+                                  event.stopPropagation()
+                                }
+                                onDragStart={(event) => {
+                                  event.preventDefault();
+                                  event.stopPropagation();
+                                }}
+                                onClick={() => togglePedal(pedal.type)}
+                                aria-pressed={pedal.enabled}
+                                aria-label={`${definition.name} ${
+                                  pedal.enabled ? "바이패스" : "켜기"
+                                }`}
+                              >
+                                <span
+                                  className="footswitch-metal"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            </article>
+                          ) : (
+                            <button
+                              type="button"
+                              className="empty-slot-button"
+                              onClick={() =>
+                                handleEmptySlotClick(slotIndex)
+                              }
+                              aria-label={
+                                pendingPedalType
+                                  ? `${slotIndex + 1}번 빈 슬롯에 ${PEDAL_DEFINITIONS[pendingPedalType].name} 배치`
+                                  : `${slotIndex + 1}번 빈 슬롯`
+                              }
+                            >
+                              <span
+                                className="empty-slot-plus"
+                                aria-hidden="true"
+                              >
+                                +
                               </span>
-                            ))}
-                          </div>
-
-                          <button
-                            type="button"
-                            className="footswitch"
-                            onClick={() => togglePedal(pedal.type)}
-                            aria-pressed={pedal.enabled}
-                            aria-label={`${definition.name} ${
-                              pedal.enabled ? "바이패스" : "켜기"
-                            }`}
-                          >
-                            <span aria-hidden="true">●</span>
-                            {pedal.enabled ? "켜짐" : "꺼짐"}
-                          </button>
-
-                          <div
-                            className="pedal-controls"
-                            aria-label={`${definition.name} 순서와 삭제`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() =>
-                                movePedalBy(pedal.type, -1)
-                              }
-                              disabled={index === 0}
-                              aria-label={`${definition.name} 왼쪽으로 이동`}
-                            >
-                              ←
+                              <span className="sr-only">
+                                {pendingPedalType
+                                  ? "선택한 장비 놓기"
+                                  : "보관함에서 장비를 먼저 고르세요"}
+                              </span>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                movePedalBy(pedal.type, 1)
-                              }
-                              disabled={index === pedals.length - 1}
-                              aria-label={`${definition.name} 오른쪽으로 이동`}
-                            >
-                              →
-                            </button>
-                            <button
-                              type="button"
-                              className="remove-pedal-button"
-                              onClick={() => removePedal(pedal.type)}
-                              aria-label={`${definition.name} 보드에서 삭제`}
-                            >
-                              ×
-                            </button>
-                          </div>
-                        </article>
-                      </li>
-                    );
-                  })}
+                          )}
+                        </li>
+                      );
+                    },
+                  )}
                 </ol>
+
+                {draggingSource === "board" ? (
+                  <button
+                    type="button"
+                    className={`trash-drop-zone${
+                      trashDropActive ? " is-active" : ""
+                    }`}
+                    aria-label="드래그한 보드 페달 삭제"
+                    onClick={() =>
+                      setBoardMessage(
+                        "삭제할 페달 카드를 이 휴지통으로 끌어 놓으세요.",
+                      )
+                    }
+                    onDragEnter={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setTrashDropActive(true);
+                    }}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      event.dataTransfer.dropEffect = "move";
+                      setTrashDropActive(true);
+                    }}
+                    onDragLeave={(event) => {
+                      if (
+                        !event.currentTarget.contains(
+                          event.relatedTarget as Node,
+                        )
+                      ) {
+                        setTrashDropActive(false);
+                      }
+                    }}
+                    onDrop={handleTrashDrop}
+                  >
+                    <span className="trash-can-icon" aria-hidden="true">
+                      <i />
+                    </span>
+                    <span className="sr-only">
+                      드래그한 보드 페달 삭제
+                    </span>
+                  </button>
+                ) : null}
 
                 <p className="sr-only" aria-live="polite">
                   {boardMessage}
                 </p>
               </div>
-
               <aside
                 className="pedal-inspector"
                 aria-labelledby="pedal-inspector-title"
@@ -1456,15 +1818,6 @@ export function ToneChainApp() {
                           {selectedDefinition.name}
                         </h2>
                       </div>
-                      <span
-                        className={`inspector-state${
-                          selectedPedal.enabled
-                            ? " is-on"
-                            : " is-bypassed"
-                        }`}
-                      >
-                        {selectedPedal.enabled ? "ON" : "BYPASS"}
-                      </span>
                     </div>
 
                     <div className="inspector-section">
@@ -1484,44 +1837,31 @@ export function ToneChainApp() {
                       <h3>노브 조절</h3>
                       <div className="knob-grid">
                         {selectedDefinition.knobs.map((knob) => {
-                          const controlId = `${selectedPedal.type}-${knob.key}`;
+                          const controlId = `${selectedPedal.type}-${knob.key}-inspector`;
                           const value =
                             selectedPedal.params[knob.key] ??
                             knob.defaultValue;
 
                           return (
-                            <div className="knob-control" key={knob.key}>
-                              <div className="knob-heading">
-                                <label htmlFor={controlId}>
-                                  {knob.name}
-                                </label>
-                                <output
-                                  className="knob-value"
-                                  htmlFor={controlId}
-                                >
-                                  {formatKnobValue(value, knob.unit)}
-                                </output>
-                              </div>
-                              <input
+                            <div className="inspector-knob" key={knob.key}>
+                              <RotaryKnob
                                 id={controlId}
-                                type="range"
+                                label={knob.name}
+                                value={value}
                                 min={knob.min}
                                 max={knob.max}
                                 step={knob.step}
-                                value={value}
-                                onChange={(event) =>
+                                unit={knob.unit}
+                                description={knob.description}
+                                onChange={(nextValue) =>
                                   updatePedalParameter(
                                     selectedPedal.type,
                                     knob.key,
-                                    Number(event.target.value),
+                                    nextValue,
                                   )
                                 }
-                                aria-describedby={`${controlId}-help`}
                               />
-                              <p
-                                id={`${controlId}-help`}
-                                className="knob-help"
-                              >
+                              <p className="knob-help">
                                 {knob.description}
                               </p>
                             </div>

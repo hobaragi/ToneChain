@@ -12,7 +12,7 @@ import type { PedalDefinition, PedalState } from "../../types.ts";
 export const overdriveDefinition: PedalDefinition = {
   type: "overdrive",
   category: "drive",
-  name: "오버드라이브",
+  name: "Overdrive",
   color: "#dc6847",
   description:
     "소리를 살짝 눌러 따뜻하고 거친 결을 더해요. 약하게 치면 비교적 깨끗하고, 세게 치면 더 거칠어져요.",

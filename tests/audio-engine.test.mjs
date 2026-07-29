@@ -429,6 +429,10 @@ test("registry categories and built-in plugins stay one-to-one", () => {
     EFFECT_CATEGORY_DEFINITIONS.map((category) => category.id),
     ["drive", "amp", "cabinet", "delay", "reverb"],
   );
+  assert.deepEqual(
+    EFFECT_CATEGORY_DEFINITIONS.map((category) => category.name),
+    ["DRIVE", "AMP", "CABINET", "DELAY", "REVERB"],
+  );
   assert.deepEqual(PEDAL_TYPES, [
     "overdrive",
     "distortion",
@@ -442,6 +446,10 @@ test("registry categories and built-in plugins stay one-to-one", () => {
   assert.deepEqual(
     EFFECT_PLUGINS.map((plugin) => plugin.definition.type),
     PEDAL_TYPES,
+  );
+  assert.deepEqual(
+    EFFECT_PLUGINS.map((plugin) => plugin.definition.name),
+    ["Overdrive", "Distortion", "Amp", "Cabinet", "Delay", "Reverb"],
   );
 
   const knownCategories = new Set(

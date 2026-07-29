@@ -13,7 +13,7 @@ import type { PedalDefinition, PedalState } from "../../types.ts";
 export const ampDefinition: PedalDefinition = {
   type: "amp",
   category: "amp",
-  name: "앰프",
+  name: "Amp",
   color: "#c29a5b",
   description:
     "기타 앰프의 앞부분처럼 소리를 키우고, 저음·중음·고음의 균형을 잡아요.",
