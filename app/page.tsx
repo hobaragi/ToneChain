@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { ToneChainApp } from "./components/ToneChainApp";
 
 export const metadata: Metadata = {
-  title: "ToneChain — 기타 톤을 직접 연결하고 비교해보세요",
+  title: "6슬롯 프로 톤 비교 페달보드",
   description:
-    "페달보드에서 Overdrive, Distortion, Amp, Cabinet, Delay, Reverb를 바로 연결하고 같은 기타 연주로 비교하는 PC용 학습 도구입니다.",
+    "한 번 녹음한 동일한 8초 Dry 연주를 6슬롯 페달보드에서 재생해 이펙터·앰프·캐비닛 IR을 같은 위치와 보정된 레벨로 비교하는 전문 톤 평가 도구입니다.",
 };
 
 export default function Home() {

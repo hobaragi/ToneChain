@@ -32,6 +32,7 @@ import {
 type InputStatus = "idle" | "opening" | "ready" | "switching";
 type CaptureStatus = "idle" | "countdown" | "recording" | "complete";
 type CompareMode = "dry" | "fx";
+type ActiveDrawer = "library" | "inspector" | null;
 type DragPayload = {
   source: "library" | "board";
   type: PedalType;
@@ -322,6 +323,9 @@ export function ToneChainApp() {
   const recordingPeakRef = useRef(Number.NEGATIVE_INFINITY);
   const playbackBusyRef = useRef(false);
   const dragPayloadRef = useRef<DragPayload | null>(null);
+  const libraryToggleRef = useRef<HTMLButtonElement | null>(null);
+  const inspectorTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const pedalboardRef = useRef<HTMLOListElement | null>(null);
 
   const [inputStatus, setInputStatus] = useState<InputStatus>("idle");
   const [captureStatus, setCaptureStatus] =
@@ -362,6 +366,8 @@ export function ToneChainApp() {
     "페달보드는 비어 있어요.",
   );
 
+  const [activeDrawer, setActiveDrawer] = useState<ActiveDrawer>(null);
+
   const ensureRecorder = useCallback(() => {
     if (!recorderRef.current) {
       recorderRef.current = new InputRecorder();
@@ -398,6 +404,32 @@ export function ToneChainApp() {
       cleanUpAudio();
     };
   }, []);
+
+  useEffect(() => {
+    if (!activeDrawer) {
+      return;
+    }
+
+    const handleDrawerEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") {
+        return;
+      }
+
+      event.preventDefault();
+      const closingDrawer = activeDrawer;
+      setActiveDrawer(null);
+      window.requestAnimationFrame(() => {
+        if (closingDrawer === "library") {
+          libraryToggleRef.current?.focus();
+        } else {
+          inspectorTriggerRef.current?.focus();
+        }
+      });
+    };
+
+    window.addEventListener("keydown", handleDrawerEscape);
+    return () => window.removeEventListener("keydown", handleDrawerEscape);
+  }, [activeDrawer]);
 
   useEffect(() => {
     if (inputStatus !== "ready" || hasRecording) {
@@ -725,6 +757,12 @@ export function ToneChainApp() {
     }
 
     setPendingPedalType(type);
+    setActiveDrawer(null);
+    window.requestAnimationFrame(() => {
+      pedalboardRef.current
+        ?.querySelector<HTMLButtonElement>(".empty-slot-button")
+        ?.focus();
+    });
     setBoardMessage(
       `${PEDAL_DEFINITIONS[type].name} 선택됨. 원하는 빈 슬롯을 고르세요.`,
     );
@@ -754,6 +792,7 @@ export function ToneChainApp() {
     );
     setSelectedPedalType(type);
     setPendingPedalType(null);
+    setActiveDrawer(null);
     setCompareMode("fx");
     setBoardMessage(
       `${PEDAL_DEFINITIONS[type].name}을 ${slotIndex + 1}번 슬롯에 놓았어요.`,
@@ -778,6 +817,9 @@ export function ToneChainApp() {
     );
     if (selectedPedalType === type) {
       setSelectedPedalType(remainingPedals[0]?.type ?? null);
+      if (activeDrawer === "inspector") {
+        setActiveDrawer(null);
+      }
     }
     setBoardMessage(`${PEDAL_DEFINITIONS[type].name}을 보드에서 뺐어요.`);
   };
@@ -832,6 +874,7 @@ export function ToneChainApp() {
     );
     setSelectedPedalType("overdrive");
     setPendingPedalType(null);
+    setActiveDrawer(null);
     setCompareMode("fx");
     setBoardMessage(
       "추천 6개 체인을 채웠어요. 전체를 끈 상태에서 하나씩 켜며 비교해 보세요.",
@@ -994,6 +1037,9 @@ export function ToneChainApp() {
             <span className="status-chip">PC MVP</span>
             <span className="status-chip is-safe">● 청력 안전 모드</span>
             <span className="status-chip">서버 저장 없음</span>
+            <span className="status-chip is-memory-only">
+              {"\uBE0C\uB77C\uC6B0\uC800 \uBA54\uBAA8\uB9AC \uC804\uC6A9 \u00B7 \uC0C8\uB85C\uACE0\uCE68 \uC2DC \uC0AD\uC81C"}
+            </span>
           </div>
         </header>
 
@@ -1013,7 +1059,7 @@ export function ToneChainApp() {
         ) : null}
 
         <section
-          className={`recording-panel${
+          className={`recording-panel audio-dock${
             hasRecording ? " is-complete" : ""
           }`}
           aria-labelledby="recording-title"
@@ -1182,18 +1228,15 @@ export function ToneChainApp() {
           {hasRecording ? (
             <div className="recording-summary">
               <p className="take-feedback">{takeFeedback}</p>
-              <p className="memory-note">
-                <span aria-hidden="true">▣</span>
-                녹음은 이 브라우저 탭의 메모리에만 있어요. 새로고침하면
-                사라집니다.
-              </p>
             </div>
           ) : null}
         </section>
 
         <div className="workspace">
             <section
-              className="transport-panel"
+              className={`transport-panel audio-dock${
+                hasRecording ? " is-active" : ""
+              }`}
               aria-labelledby="transport-title"
             >
               <div className="transport-topline">
@@ -1309,7 +1352,10 @@ export function ToneChainApp() {
                   </div>
                 </div>
 
-                <div className="master-control">
+                <details className="dock-settings">
+                  <summary>{"\uBE44\uAD50 \uC124\uC815"}</summary>
+                  <div className="dock-settings-body">
+                    <div className="master-control">
                   <div className="master-heading">
                     <label htmlFor="master-volume">Master</label>
                     <output htmlFor="master-volume">{masterDb} dB</output>
@@ -1327,7 +1373,6 @@ export function ToneChainApp() {
                   />
                   <p>귀가 놀라지 않게 -18 dB에서 시작해요.</p>
                 </div>
-              </div>
 
               <div className="compare-safety-row">
                 <label className="auto-match-toggle">
@@ -1349,6 +1394,9 @@ export function ToneChainApp() {
                   <span aria-hidden="true">✓</span> 갑자기 큰 소리는 안전
                   장치가 막아줘요.
                 </p>
+                    </div>
+                  </div>
+                </details>
               </div>
             </section>
 
@@ -1356,10 +1404,48 @@ export function ToneChainApp() {
               className="pedal-workspace"
               aria-labelledby="pedalboard-title"
             >
-              <aside
-                className="pedal-library"
-                aria-labelledby="pedal-library-title"
+              <button
+                ref={libraryToggleRef}
+                type="button"
+                className={`library-drawer-toggle${
+                  activeDrawer === "library" ? " is-open" : ""
+                }`}
+                onClick={() =>
+                  setActiveDrawer((currentDrawer) =>
+                    currentDrawer === "library" ? null : "library",
+                  )
+                }
+                aria-expanded={activeDrawer === "library"}
+                aria-controls="pedal-library-drawer"
               >
+                <span aria-hidden="true">
+                  {activeDrawer === "library" ? "‹" : "+"}
+                </span>
+                <strong>페달 보관함</strong>
+                <small>{pedals.length} / 6</small>
+              </button>
+              <aside
+                id="pedal-library-drawer"
+                className={`pedal-library overlay-drawer${
+                  activeDrawer === "library" ? " is-open" : ""
+                }`}
+                aria-labelledby="pedal-library-title"
+                aria-hidden={activeDrawer !== "library"}
+                inert={activeDrawer !== "library"}
+              >
+                <button
+                  type="button"
+                  className="drawer-close-button"
+                  onClick={() => {
+                    setActiveDrawer(null);
+                    window.requestAnimationFrame(() =>
+                      libraryToggleRef.current?.focus(),
+                    );
+                  }}
+                  aria-label="페달 보관함 닫기"
+                >
+                  ×
+                </button>
                 <div className="panel-heading is-compact">
                   <div>
                     <p className="section-kicker">PEDAL LIBRARY</p>
@@ -1492,6 +1578,7 @@ export function ToneChainApp() {
                 </div>
 
                 <ol
+                  ref={pedalboardRef}
                   className="pedal-slot-grid"
                   aria-label="왼쪽에서 오른쪽으로 이어지는 6칸 이펙터 보드"
                 >
@@ -1654,13 +1741,23 @@ export function ToneChainApp() {
                                 <button
                                   type="button"
                                   className="pedal-card-main"
-                                  onClick={() =>
-                                    setSelectedPedalType(pedal.type)
-                                  }
+                                  onClick={(event) => {
+                                    inspectorTriggerRef.current =
+                                      event.currentTarget;
+                                    setSelectedPedalType(pedal.type);
+                                    setActiveDrawer("inspector");
+                                  }}
                                   aria-pressed={isSelected}
+                                  aria-expanded={
+                                    activeDrawer === "inspector" && isSelected
+                                  }
+                                  aria-controls="pedal-inspector-drawer"
                                 >
                                   <span className="pedal-name">
                                     {definition.name}
+                                  </span>
+                                  <span className="pedal-detail-hint">
+                                    DETAIL
                                   </span>
                                 </button>
                               </div>
@@ -1798,9 +1895,27 @@ export function ToneChainApp() {
                 </p>
               </div>
               <aside
-                className="pedal-inspector"
+                id="pedal-inspector-drawer"
+                className={`pedal-inspector overlay-drawer${
+                  activeDrawer === "inspector" ? " is-open" : ""
+                }`}
                 aria-labelledby="pedal-inspector-title"
+                aria-hidden={activeDrawer !== "inspector"}
+                inert={activeDrawer !== "inspector"}
               >
+                <button
+                  type="button"
+                  className="drawer-close-button"
+                  onClick={() => {
+                    setActiveDrawer(null);
+                    window.requestAnimationFrame(() =>
+                      inspectorTriggerRef.current?.focus(),
+                    );
+                  }}
+                  aria-label="페달 상세 닫기"
+                >
+                  ×
+                </button>
                 {selectedPedal && selectedDefinition ? (
                   <>
                     <div

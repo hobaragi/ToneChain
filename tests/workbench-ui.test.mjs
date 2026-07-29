@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const [uiSource, cssSource] = await Promise.all([
+const [uiSource, cssSource, fullscreenCssSource] = await Promise.all([
   readFile(
     new URL("../app/components/ToneChainApp.tsx", import.meta.url),
     "utf8",
   ),
   readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+  readFile(new URL("../app/fullscreen.css", import.meta.url), "utf8"),
 ]);
 
 function sectionBetween(source, startMarker, endMarker) {
@@ -39,7 +40,7 @@ test("예전 카드 이동·삭제 조작과 켜짐·꺼짐 글자를 제거한�
   const boardMarkup = sectionBetween(
     uiSource,
     'className="pedal-slot-grid"',
-    'className="pedal-inspector"',
+    'id="pedal-inspector-drawer"',
   );
   assert.doesNotMatch(boardMarkup, /켜짐|꺼짐/);
 });
@@ -79,7 +80,7 @@ test("화면의 6칸 슬롯이 빈 자리 배치와 드롭 이동·교환에 연
   const boardMarkup = sectionBetween(
     uiSource,
     'className="pedal-slot-grid"',
-    'className="pedal-inspector"',
+    'id="pedal-inspector-drawer"',
   );
   assert.match(
     boardMarkup,
@@ -104,7 +105,7 @@ test("보드 아래 휴지통은 보드 카드만 드롭 삭제한다", () => {
   const boardMarkup = sectionBetween(
     uiSource,
     'className="pedal-slot-grid"',
-    'className="pedal-inspector"',
+    'id="pedal-inspector-drawer"',
   );
   assert.match(boardMarkup, /draggingSource === "board"/);
   assert.match(boardMarkup, /trash-drop-zone/);
@@ -164,4 +165,100 @@ test("카드의 모든 노브는 장식이 아닌 실제 RotaryKnob으로 렌더
   assert.match(cardKnobs, /step=\{knob\.step\}/);
   assert.match(cardKnobs, /onChange=\{\(nextValue\)/);
   assert.doesNotMatch(cardKnobs, /aria-hidden/);
+});
+
+test("full-screen drawers preserve focus and exclusive open state", () => {
+  assert.match(
+    uiSource,
+    /type ActiveDrawer = "library" \| "inspector" \| null/,
+  );
+  assert.match(uiSource, /const \[activeDrawer, setActiveDrawer\] = useState<ActiveDrawer>/);
+  assert.match(uiSource, /libraryToggleRef = useRef<HTMLButtonElement \| null>/);
+  assert.match(uiSource, /inspectorTriggerRef = useRef<HTMLButtonElement \| null>/);
+  assert.match(uiSource, /event\.key !== "Escape"/);
+  assert.match(uiSource, /window\.addEventListener\("keydown", handleDrawerEscape\)/);
+  assert.match(uiSource, /window\.removeEventListener\("keydown", handleDrawerEscape\)/);
+  assert.match(uiSource, /libraryToggleRef\.current\?\.focus\(\)/);
+  assert.match(uiSource, /inspectorTriggerRef\.current\?\.focus\(\)/);
+
+  const libraryToggle = sectionBetween(
+    uiSource,
+    "ref={libraryToggleRef}",
+    'id="pedal-library-drawer"',
+  );
+  assert.match(libraryToggle, /aria-expanded=\{activeDrawer === "library"\}/);
+  assert.match(libraryToggle, /aria-controls="pedal-library-drawer"/);
+
+  assert.match(
+    uiSource,
+    /id="pedal-library-drawer"[\s\S]*?aria-hidden=\{activeDrawer !== "library"\}[\s\S]*?inert=\{activeDrawer !== "library"\}/,
+  );
+  assert.match(
+    uiSource,
+    /id="pedal-inspector-drawer"[\s\S]*?aria-hidden=\{activeDrawer !== "inspector"\}[\s\S]*?inert=\{activeDrawer !== "inspector"\}/,
+  );
+});
+
+test("library placement and pedal-name inspection drive the expected drawers", () => {
+  const selectionHandler = sectionBetween(
+    uiSource,
+    "const selectPedalForPlacement",
+    "const placePedal",
+  );
+  assert.match(selectionHandler, /setActiveDrawer\(null\)/);
+  assert.match(selectionHandler, /requestAnimationFrame/);
+  assert.match(selectionHandler, /querySelector<HTMLButtonElement>\("\.empty-slot-button"\)/);
+
+  const placeHandler = sectionBetween(
+    uiSource,
+    "const placePedal",
+    "const handleEmptySlotClick",
+  );
+  assert.match(placeHandler, /setActiveDrawer\(null\)/);
+
+  const pedalNameButton = sectionBetween(
+    uiSource,
+    'className="pedal-card-main"',
+    'className="pedal-card-knobs"',
+  );
+  assert.match(pedalNameButton, /setActiveDrawer\("inspector"\)/);
+  assert.match(pedalNameButton, /aria-expanded=/);
+  assert.match(pedalNameButton, /aria-controls="pedal-inspector-drawer"/);
+});
+
+test("audio dock state classes and viewport board remain explicit", () => {
+  assert.match(
+    uiSource,
+    /className=\{`recording-panel audio-dock\$\{[\s\S]*?hasRecording \? " is-complete" : ""/,
+  );
+  assert.match(
+    uiSource,
+    /className=\{`transport-panel audio-dock\$\{[\s\S]*?hasRecording \? " is-active" : ""/,
+  );
+  assert.match(uiSource, /<details className="dock-settings">/);
+  assert.match(fullscreenCssSource, /width:\s*100vw/);
+  assert.match(fullscreenCssSource, /height:\s*100dvh/);
+  assert.match(fullscreenCssSource, /overflow:\s*hidden/);
+  assert.match(fullscreenCssSource, /@media \(max-width:\s*1099px\)/);
+  assert.match(
+    fullscreenCssSource,
+    /\.tonechain-app\s*\{[\s\S]*?height:\s*100dvh;[\s\S]*?min-height:\s*0;/,
+  );
+  assert.doesNotMatch(fullscreenCssSource, /min-height:\s*600px/);
+  for (const selector of [
+    "tonechain-app",
+    "recording-panel",
+    "transport-panel",
+    "workspace",
+    "pedal-workspace",
+    "pedal-library",
+    "pedalboard-panel",
+    "pedal-inspector",
+  ]) {
+    assert.doesNotMatch(
+      cssSource,
+      new RegExp(`^\\.${selector}\\s*\\{`, "m"),
+      `${selector} desktop layout should live in fullscreen.css only`,
+    );
+  }
 });

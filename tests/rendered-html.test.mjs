@@ -59,7 +59,22 @@ test("server-renders the Korean ToneChain workbench", async () => {
 
   const html = await response.text();
   assert.match(html, /<html lang="ko">/i);
-  assert.match(html, /<title>ToneChain/);
+  assert.match(html, /<title>[^<]*ToneChain/);
+  assert.match(html, /class="recording-panel audio-dock"/);
+  assert.match(html, /class="transport-panel audio-dock"/);
+  assert.match(html, /\uBE0C\uB77C\uC6B0\uC800 \uBA54\uBAA8\uB9AC \uC804\uC6A9 \u00B7 \uC0C8\uB85C\uACE0\uCE68 \uC2DC \uC0AD\uC81C/);
+  assert.match(
+    html,
+    /<button\b(?=[^>]*class="library-drawer-toggle")(?=[^>]*aria-expanded="false")(?=[^>]*aria-controls="pedal-library-drawer")[^>]*>/,
+  );
+  assert.match(
+    html,
+    /<aside\b(?=[^>]*id="pedal-library-drawer")(?=[^>]*aria-hidden="true")(?=[^>]*\binert="")[^>]*>/,
+  );
+  assert.match(
+    html,
+    /<aside\b(?=[^>]*id="pedal-inspector-drawer")(?=[^>]*aria-hidden="true")(?=[^>]*\binert="")[^>]*>/,
+  );
   assert.match(html, /기타 입력 · 8초 녹음/);
   assert.match(html, /내 페달보드/);
   assert.match(html, /추천 6개 채우기/);
