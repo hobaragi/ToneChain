@@ -38,7 +38,19 @@ test("server-renders the Korean ToneChain workbench", async () => {
   const html = await response.text();
   assert.match(html, /<html lang="ko">/i);
   assert.match(html, /<title>ToneChain/);
-  assert.match(html, /오디오 인터페이스 연결/);
+  assert.match(html, /기타 입력 · 8초 녹음/);
+  assert.match(html, /내 페달보드/);
+  assert.match(html, /추천 6개 채우기/);
+  for (const gearName of [
+    "오버드라이브",
+    "디스토션",
+    "앰프",
+    "캐비닛",
+    "딜레이",
+    "리버브",
+  ]) {
+    assert.match(html, new RegExp(gearName));
+  }
   assert.match(html, /서버 저장 없음/);
   assert.match(html, /PC MVP/);
   assert.match(html, /ToneChain은 지금 PC용/);
@@ -54,7 +66,11 @@ test("keeps the MVP recording and safety limits explicit", async () => {
   ]);
 
   assert.match(ui, /const RECORDING_MS = 8_000/);
-  assert.match(ui, /\["overdrive", "ampCab", "delay"\]/);
+  assert.match(
+    ui,
+    /"overdrive",\s*"distortion",\s*"amp",\s*"cabinet",\s*"delay",\s*"reverb"/s,
+  );
+  assert.doesNotMatch(ui, /WORKFLOW_STEPS|activeStep/);
   assert.match(ui, /pagehide/);
   assert.match(ui, /-18/);
   assert.match(audio, /const COMPARE_FADE_SECONDS = 0\.04/);

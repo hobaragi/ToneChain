@@ -3,8 +3,11 @@ import test from "node:test";
 
 import {
   InputRecorder,
+  PEDAL_DEFINITIONS,
+  REVERB_FEEDBACK_MAX,
   ToneChainAudioEngine,
   createDefaultPedal,
+  getReverbAudioParameters,
 } from "../app/lib/tonechain-audio.ts";
 
 class FakeAudioParam {
@@ -109,13 +112,16 @@ class FakeAudioContext {
     this.sourceStarts = 0;
     this.sourceStops = 0;
     this.createdDelays = [];
+    this.createdGains = [];
     this.createdWaveShapers = [];
     this.closed = false;
     FakeAudioContext.instances.push(this);
   }
 
   createGain() {
-    return new FakeGain();
+    const gain = new FakeGain();
+    this.createdGains.push(gain);
+    return gain;
   }
 
   createAnalyser() {
@@ -222,6 +228,21 @@ function installMediaDevices(stream) {
   });
 }
 
+function canReachNode(start, target, visited = new Set()) {
+  if (start === target) return true;
+  if (visited.has(start)) return false;
+  visited.add(start);
+  return start.connections.some((next) =>
+    canReachNode(next, target, visited),
+  );
+}
+
+function feedbackCycleGains(context) {
+  return context.createdGains.filter((gain) =>
+    gain.connections.some((next) => canReachNode(next, gain)),
+  );
+}
+
 test.after(() => {
   globalThis.AudioContext = originalAudioContext;
   globalThis.MediaRecorder = originalMediaRecorder;
@@ -248,18 +269,29 @@ test("Play 반복 호출은 BufferSource를 겹쳐 만들지 않는다", async (
   await engine.dispose();
 });
 
-test("20회 재배치 뒤 화면 목록과 실제 오디오 체인 순서가 같다", async () => {
+test("6개 권장 체인을 20회 재배치해도 실제 오디오 순서가 같다", async () => {
   installAudioMocks();
+  const recommendedOrder = [
+    "overdrive",
+    "distortion",
+    "amp",
+    "cabinet",
+    "delay",
+    "reverb",
+  ];
+  assert.deepEqual(Object.keys(PEDAL_DEFINITIONS), recommendedOrder);
+
   const engine = new ToneChainAudioEngine();
-  let uiOrder = ["overdrive", "ampCab", "delay"].map(createDefaultPedal);
+  let uiOrder = recommendedOrder.map(createDefaultPedal);
   engine.setPedals(uiOrder);
   await engine.loadRecording(new Blob(["take"]));
 
   for (let index = 0; index < 20; index += 1) {
-    const from = index % 2;
-    const to = from + 1;
     const next = [...uiOrder];
-    [next[from], next[to]] = [next[to], next[from]];
+    const from = index % next.length;
+    const to = (index * 3 + 2) % next.length;
+    const [moving] = next.splice(from, 1);
+    next.splice(to, 0, moving);
     uiOrder = next;
     engine.setPedals(uiOrder);
     assert.deepEqual(
@@ -271,21 +303,53 @@ test("20회 재배치 뒤 화면 목록과 실제 오디오 체인 순서가 같
   await engine.dispose();
 });
 
-test("Delay 피드백은 생성 순간부터 70% 이하이고 최종 출력은 -1 dBFS 이하이다", async () => {
+test("같은 장비는 오디오 체인에 최대 한 개만 들어간다", async () => {
+  installAudioMocks();
+  const engine = new ToneChainAudioEngine();
+  const overdrive = createDefaultPedal("overdrive");
+  const reverb = createDefaultPedal("reverb");
+  engine.setPedals([overdrive, overdrive, reverb, reverb]);
+  await engine.loadRecording(new Blob(["take"]));
+
+  assert.deepEqual(engine.currentChain.types, ["overdrive", "reverb"]);
+  await engine.dispose();
+});
+
+test("Delay와 Reverb 피드백은 생성 순간부터 안전하고 출력은 -1 dBFS 이하이다", async () => {
   installAudioMocks();
   const engine = new ToneChainAudioEngine();
   const delay = createDefaultPedal("delay");
   delay.params.feedback = 999;
-  engine.setPedals([delay]);
+  const reverb = createDefaultPedal("reverb");
+  reverb.params.decay = 999;
+  reverb.params.size = 100;
+  reverb.params.mix = 999;
+
+  const reverbValues = getReverbAudioParameters(reverb);
+  assert.ok(
+    reverbValues.feedbackGains.every(
+      (feedback) => feedback <= REVERB_FEEDBACK_MAX && feedback < 1,
+    ),
+  );
+
+  engine.setPedals([delay, reverb]);
   await engine.loadRecording(new Blob(["take"]));
   const context = FakeAudioContext.instances.at(-1);
   const delayNode = context.createdDelays[0];
-  const feedbackNode = delayNode.connections.find((node) =>
+  const delayFeedbackNode = delayNode.connections.find((node) =>
     node.connections.includes(delayNode),
   );
 
-  assert.ok(feedbackNode, "feedback node should be connected to the delay");
-  assert.ok(feedbackNode.gain.value <= 0.7);
+  assert.ok(delayFeedbackNode, "delay feedback node should be connected");
+  assert.ok(delayFeedbackNode.gain.value <= 0.7);
+
+  const cyclicGains = feedbackCycleGains(context);
+  assert.equal(cyclicGains.length, 5);
+  assert.ok(
+    cyclicGains.every(
+      (feedback) => feedback.gain.value <= REVERB_FEEDBACK_MAX,
+    ),
+  );
 
   const ceiling = 10 ** (-1 / 20);
   const limiterCurve = context.createdWaveShapers[0].curve;
@@ -293,7 +357,6 @@ test("Delay 피드백은 생성 순간부터 70% 이하이고 최종 출력은 -
   assert.ok(Math.min(...limiterCurve) >= -ceiling - 1e-6);
   await engine.dispose();
 });
-
 test("노브 변경은 기존 자동 음량 보정을 0 dB로 풀지 않는다", async () => {
   installAudioMocks();
   const engine = new ToneChainAudioEngine();

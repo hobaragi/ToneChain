@@ -1,4 +1,10 @@
-export type PedalType = "overdrive" | "ampCab" | "delay";
+export type PedalType =
+  | "overdrive"
+  | "distortion"
+  | "amp"
+  | "cabinet"
+  | "delay"
+  | "reverb";
 
 export type CompareMode = "dry" | "fx";
 
@@ -33,8 +39,10 @@ export const PEDAL_DEFINITIONS: Readonly<Record<PedalType, PedalDefinition>> = {
     type: "overdrive",
     name: "오버드라이브",
     color: "#dc6847",
-    description: "소리를 눌러 굵고 거칠게 만듭니다. 세게 칠수록 더 거칠어집니다.",
-    listenFor: "음의 시작이 단단해지고, 길게 이어지는 부분에 거친 결이 생기는지 들어보세요.",
+    description:
+      "소리를 살짝 눌러 따뜻하고 거친 결을 더해요. 약하게 치면 비교적 깨끗하고, 세게 치면 더 거칠어져요.",
+    listenFor:
+      "코드 첫 소리가 단단해지고, 음이 이어질 때 따뜻한 거친 결이 생기는지 들어보세요.",
     knobs: [
       {
         key: "drive",
@@ -44,7 +52,7 @@ export const PEDAL_DEFINITIONS: Readonly<Record<PedalType, PedalDefinition>> = {
         step: 1,
         unit: "%",
         defaultValue: 45,
-        description: "올릴수록 더 거칠고 눌린 소리가 납니다.",
+        description: "올릴수록 더 거칠고 눌린 소리가 나요.",
       },
       {
         key: "tone",
@@ -54,7 +62,7 @@ export const PEDAL_DEFINITIONS: Readonly<Record<PedalType, PedalDefinition>> = {
         step: 1,
         unit: "%",
         defaultValue: 55,
-        description: "낮추면 어둡고, 올리면 밝아집니다.",
+        description: "낮추면 어둡고, 올리면 밝아져요.",
       },
       {
         key: "level",
@@ -64,17 +72,59 @@ export const PEDAL_DEFINITIONS: Readonly<Record<PedalType, PedalDefinition>> = {
         step: 1,
         unit: "%",
         defaultValue: 50,
-        description: "오버드라이브를 지난 뒤의 소리 크기입니다.",
+        description: "오버드라이브를 지난 뒤의 소리 크기예요.",
       },
     ],
   },
-  ampCab: {
-    type: "ampCab",
-    name: "앰프 + 캐비닛",
+  distortion: {
+    type: "distortion",
+    name: "디스토션",
+    color: "#c84f58",
+    description:
+      "원음을 더 세게 눌러 두껍고 강한 왜곡을 만들어요. 작은 연주도 고르게 힘 있게 들려요.",
+    listenFor:
+      "한 음과 파워 코드가 더 꽉 차고, 연주 세기 차이가 줄어드는지 들어보세요.",
+    knobs: [
+      {
+        key: "gain",
+        name: "게인",
+        min: 0,
+        max: 100,
+        step: 1,
+        unit: "%",
+        defaultValue: 50,
+        description: "올릴수록 더 두껍고 강하게 찌그러져요.",
+      },
+      {
+        key: "tone",
+        name: "톤",
+        min: 0,
+        max: 100,
+        step: 1,
+        unit: "%",
+        defaultValue: 50,
+        description: "낮추면 묵직하고, 올리면 선명해져요.",
+      },
+      {
+        key: "level",
+        name: "레벨",
+        min: 0,
+        max: 100,
+        step: 1,
+        unit: "%",
+        defaultValue: 45,
+        description: "디스토션을 지난 뒤의 소리 크기예요.",
+      },
+    ],
+  },
+  amp: {
+    type: "amp",
+    name: "앰프",
     color: "#c29a5b",
     description:
-      "기타 앰프와 스피커를 지난 듯 소리를 다듬습니다. 특정 회사 제품을 그대로 흉내 낸 모델은 아닙니다.",
-    listenFor: "얇은 원음이 더 꽉 차고, 너무 날카로운 높은 소리가 부드러워지는지 들어보세요.",
+      "기타 앰프의 앞부분처럼 소리를 키우고, 저음·중음·고음의 균형을 잡아요.",
+    listenFor:
+      "기타가 앞으로 나오고 가운데 음이 선명해지는지, 게인을 올릴수록 더 거칠어지는지 들어보세요.",
     knobs: [
       {
         key: "gain",
@@ -84,7 +134,7 @@ export const PEDAL_DEFINITIONS: Readonly<Record<PedalType, PedalDefinition>> = {
         step: 1,
         unit: "%",
         defaultValue: 40,
-        description: "앰프가 소리를 얼마나 세게 밀어붙일지 정합니다.",
+        description: "앰프가 소리를 얼마나 세게 밀어붙일지 정해요.",
       },
       {
         key: "bass",
@@ -94,7 +144,7 @@ export const PEDAL_DEFINITIONS: Readonly<Record<PedalType, PedalDefinition>> = {
         step: 1,
         unit: "%",
         defaultValue: 50,
-        description: "낮고 묵직한 부분을 줄이거나 늘립니다.",
+        description: "낮고 묵직한 부분을 줄이거나 늘려요.",
       },
       {
         key: "mid",
@@ -104,7 +154,7 @@ export const PEDAL_DEFINITIONS: Readonly<Record<PedalType, PedalDefinition>> = {
         step: 1,
         unit: "%",
         defaultValue: 55,
-        description: "기타가 앞으로 들리는 가운데 부분을 조절합니다.",
+        description: "기타가 앞으로 들리는 가운데 부분을 조절해요.",
       },
       {
         key: "treble",
@@ -114,7 +164,7 @@ export const PEDAL_DEFINITIONS: Readonly<Record<PedalType, PedalDefinition>> = {
         step: 1,
         unit: "%",
         defaultValue: 50,
-        description: "밝고 날카로운 부분을 줄이거나 늘립니다.",
+        description: "밝고 날카로운 부분을 줄이거나 늘려요.",
       },
       {
         key: "volume",
@@ -124,7 +174,58 @@ export const PEDAL_DEFINITIONS: Readonly<Record<PedalType, PedalDefinition>> = {
         step: 1,
         unit: "%",
         defaultValue: 45,
-        description: "앰프와 캐비닛을 지난 뒤의 소리 크기입니다.",
+        description: "앰프를 지난 뒤의 소리 크기예요.",
+      },
+    ],
+  },
+  cabinet: {
+    type: "cabinet",
+    name: "캐비닛",
+    color: "#75695d",
+    description:
+      "기타 스피커 상자처럼 너무 낮고 날카로운 부분을 잘라, 귀에 편한 소리로 다듬어요.",
+    listenFor:
+      "쨍한 끝이 부드러워지고 저음이 덜 붕붕거리며, 완성된 기타 소리처럼 되는지 들어보세요.",
+    knobs: [
+      {
+        key: "character",
+        name: "스피커 색깔",
+        min: 0,
+        max: 100,
+        step: 1,
+        unit: "%",
+        defaultValue: 50,
+        description: "낮추면 부드럽고, 올리면 중음이 또렷해져요.",
+      },
+      {
+        key: "lowCut",
+        name: "저음 자르기",
+        min: 40,
+        max: 180,
+        step: 5,
+        unit: "Hz",
+        defaultValue: 80,
+        description: "이 값보다 낮은 붕붕거림을 줄여요.",
+      },
+      {
+        key: "highCut",
+        name: "고음 자르기",
+        min: 2500,
+        max: 12000,
+        step: 100,
+        unit: "Hz",
+        defaultValue: 6500,
+        description: "이 값보다 높은 쨍한 끝을 부드럽게 줄여요.",
+      },
+      {
+        key: "level",
+        name: "레벨",
+        min: 0,
+        max: 100,
+        step: 1,
+        unit: "%",
+        defaultValue: 50,
+        description: "캐비닛을 지난 뒤의 소리 크기예요.",
       },
     ],
   },
@@ -132,7 +233,7 @@ export const PEDAL_DEFINITIONS: Readonly<Record<PedalType, PedalDefinition>> = {
     type: "delay",
     name: "딜레이",
     color: "#4389b9",
-    description: "방금 친 소리를 조금 늦게 되돌려 메아리처럼 들려줍니다.",
+    description: "방금 친 소리를 조금 늦게 되돌려 메아리처럼 들려줘요.",
     listenFor: "연주 뒤에 같은 음이 작아지며 되풀이되는지 들어보세요.",
     knobs: [
       {
@@ -143,7 +244,7 @@ export const PEDAL_DEFINITIONS: Readonly<Record<PedalType, PedalDefinition>> = {
         step: 10,
         unit: "ms",
         defaultValue: 320,
-        description: "원래 소리와 메아리 사이의 시간을 정합니다.",
+        description: "원래 소리와 메아리 사이의 시간을 정해요.",
       },
       {
         key: "feedback",
@@ -153,22 +254,61 @@ export const PEDAL_DEFINITIONS: Readonly<Record<PedalType, PedalDefinition>> = {
         step: 1,
         unit: "%",
         defaultValue: 32,
-        description: "메아리가 몇 번쯤 이어질지 정합니다. 안전을 위해 70%까지만 올라갑니다.",
+        description: "메아리가 몇 번쯤 이어질지 정해요. 안전을 위해 70%까지만 올라가요.",
       },
       {
         key: "mix",
         name: "믹스",
         min: 0,
-        max: 100,
+        max: 60,
         step: 1,
         unit: "%",
         defaultValue: 25,
-        description: "원래 소리와 메아리를 얼마나 섞을지 정합니다.",
+        description: "원래 소리와 메아리를 얼마나 섞을지 정해요.",
+      },
+    ],
+  },
+  reverb: {
+    type: "reverb",
+    name: "리버브",
+    color: "#7356ad",
+    description: "방 안에서 연주하는 것처럼 소리 뒤에 공간의 울림을 붙여요.",
+    listenFor:
+      "음을 멈춘 뒤에도 울림이 부드럽게 남아 소리가 더 넓어지는지 들어보세요.",
+    knobs: [
+      {
+        key: "size",
+        name: "공간 크기",
+        min: 0,
+        max: 100,
+        step: 1,
+        unit: "%",
+        defaultValue: 45,
+        description: "올릴수록 더 넓은 방처럼 들려요.",
+      },
+      {
+        key: "decay",
+        name: "울림 시간",
+        min: 0.3,
+        max: 8,
+        step: 0.1,
+        unit: "s",
+        defaultValue: 2.2,
+        description: "음을 멈춘 뒤 울림이 얼마나 오래 남을지 정해요.",
+      },
+      {
+        key: "mix",
+        name: "믹스",
+        min: 0,
+        max: 60,
+        step: 1,
+        unit: "%",
+        defaultValue: 20,
+        description: "원래 소리와 공간 울림을 얼마나 섞을지 정해요.",
       },
     ],
   },
 };
-
 export function createDefaultPedal(type: PedalType): PedalState {
   const params: Record<string, number> = {};
 
@@ -1055,10 +1195,16 @@ function createPedalModule(context: AudioContext, state: PedalState): PedalModul
   switch (state.type) {
     case "overdrive":
       return createOverdriveModule(context, state);
-    case "ampCab":
-      return createAmpCabModule(context, state);
+    case "distortion":
+      return createDistortionModule(context, state);
+    case "amp":
+      return createAmpModule(context, state);
+    case "cabinet":
+      return createCabinetModule(context, state);
     case "delay":
       return createDelayModule(context, state);
+    case "reverb":
+      return createReverbModule(context, state);
   }
 }
 
@@ -1071,9 +1217,15 @@ function createOverdriveModule(context: AudioContext, state: PedalState): PedalM
   const shaper = context.createWaveShaper();
   const tone = context.createBiquadFilter();
   const level = context.createGain();
+  const initialDrive = normalizedParam(state, "drive");
+  const initialTone = normalizedParam(state, "tone");
+  const initialLevel = normalizedParam(state, "level");
 
   bypassGain.gain.value = state.enabled ? 0 : 1;
   effectGain.gain.value = state.enabled ? 1 : 0;
+  driveGain.gain.value = 1 + initialDrive * initialDrive * 30;
+  tone.frequency.value = 1500 * 6 ** initialTone;
+  level.gain.value = dbToGain(-12 + initialLevel * 12);
   shaper.curve = createSoftClipCurve(2.5);
   shaper.oversample = "2x";
   tone.type = "lowpass";
@@ -1104,7 +1256,64 @@ function createOverdriveModule(context: AudioContext, state: PedalState): PedalM
   return makeModule(input, output, nodes, update);
 }
 
-function createAmpCabModule(context: AudioContext, state: PedalState): PedalModule {
+function createDistortionModule(context: AudioContext, state: PedalState): PedalModule {
+  const input = context.createGain();
+  const output = context.createGain();
+  const bypassGain = context.createGain();
+  const effectGain = context.createGain();
+  const distortionGain = context.createGain();
+  const shaper = context.createWaveShaper();
+  const tone = context.createBiquadFilter();
+  const level = context.createGain();
+  const initialGain = normalizedParam(state, "gain");
+  const initialTone = normalizedParam(state, "tone");
+  const initialLevel = normalizedParam(state, "level");
+
+  bypassGain.gain.value = state.enabled ? 0 : 1;
+  effectGain.gain.value = state.enabled ? 1 : 0;
+  distortionGain.gain.value = 1 + initialGain * initialGain * 55;
+  tone.frequency.value = 1300 * 7 ** initialTone;
+  level.gain.value = dbToGain(-16 + initialLevel * 16);
+  shaper.curve = createSoftClipCurve(7);
+  shaper.oversample = "4x";
+  tone.type = "lowpass";
+  tone.Q.value = 0.75;
+
+  input.connect(bypassGain);
+  bypassGain.connect(output);
+  input.connect(distortionGain);
+  distortionGain.connect(shaper);
+  shaper.connect(tone);
+  tone.connect(level);
+  level.connect(effectGain);
+  effectGain.connect(output);
+
+  const nodes: AudioNode[] = [
+    input,
+    output,
+    bypassGain,
+    effectGain,
+    distortionGain,
+    shaper,
+    tone,
+    level,
+  ];
+  const update = (pedal: PedalState, now: number): void => {
+    const gain = normalizedParam(pedal, "gain");
+    const toneValue = normalizedParam(pedal, "tone");
+    const levelValue = normalizedParam(pedal, "level");
+
+    smoothParameter(distortionGain.gain, 1 + gain * gain * 55, now);
+    smoothParameter(tone.frequency, 1300 * 7 ** toneValue, now);
+    smoothParameter(level.gain, dbToGain(-16 + levelValue * 16), now);
+    setBypass(bypassGain, effectGain, pedal.enabled, now);
+  };
+
+  update(state, context.currentTime);
+  return makeModule(input, output, nodes, update);
+}
+
+function createAmpModule(context: AudioContext, state: PedalState): PedalModule {
   const input = context.createGain();
   const output = context.createGain();
   const bypassGain = context.createGain();
@@ -1114,13 +1323,17 @@ function createAmpCabModule(context: AudioContext, state: PedalState): PedalModu
   const bass = context.createBiquadFilter();
   const mid = context.createBiquadFilter();
   const treble = context.createBiquadFilter();
-  const cabinetHighPass = context.createBiquadFilter();
-  const cabinetLowPass = context.createBiquadFilter();
   const volume = context.createGain();
+  const initialGain = normalizedParam(state, "gain");
 
   bypassGain.gain.value = state.enabled ? 0 : 1;
   effectGain.gain.value = state.enabled ? 1 : 0;
-  shaper.curve = createSoftClipCurve(2.9);
+  preamp.gain.value = 1 + initialGain * initialGain * 22;
+  bass.gain.value = centeredEqDb(state, "bass");
+  mid.gain.value = centeredEqDb(state, "mid");
+  treble.gain.value = centeredEqDb(state, "treble");
+  volume.gain.value = dbToGain(-16 + normalizedParam(state, "volume") * 16);
+  shaper.curve = createSoftClipCurve(2.2);
   shaper.oversample = "2x";
   bass.type = "lowshelf";
   bass.frequency.value = 120;
@@ -1129,12 +1342,6 @@ function createAmpCabModule(context: AudioContext, state: PedalState): PedalModu
   mid.Q.value = 0.8;
   treble.type = "highshelf";
   treble.frequency.value = 3500;
-  cabinetHighPass.type = "highpass";
-  cabinetHighPass.frequency.value = 75;
-  cabinetHighPass.Q.value = 0.7;
-  cabinetLowPass.type = "lowpass";
-  cabinetLowPass.frequency.value = 6200;
-  cabinetLowPass.Q.value = 0.7;
 
   input.connect(bypassGain);
   bypassGain.connect(output);
@@ -1143,9 +1350,7 @@ function createAmpCabModule(context: AudioContext, state: PedalState): PedalModu
   shaper.connect(bass);
   bass.connect(mid);
   mid.connect(treble);
-  treble.connect(cabinetHighPass);
-  cabinetHighPass.connect(cabinetLowPass);
-  cabinetLowPass.connect(volume);
+  treble.connect(volume);
   volume.connect(effectGain);
   effectGain.connect(output);
 
@@ -1159,22 +1364,94 @@ function createAmpCabModule(context: AudioContext, state: PedalState): PedalModu
     bass,
     mid,
     treble,
-    cabinetHighPass,
-    cabinetLowPass,
     volume,
   ];
   const update = (pedal: PedalState, now: number): void => {
     const gain = normalizedParam(pedal, "gain");
-    const bassValue = centeredEqDb(pedal, "bass");
-    const midValue = centeredEqDb(pedal, "mid");
-    const trebleValue = centeredEqDb(pedal, "treble");
-    const volumeValue = normalizedParam(pedal, "volume");
 
-    smoothParameter(preamp.gain, 1 + gain * gain * 36, now);
-    smoothParameter(bass.gain, bassValue, now);
-    smoothParameter(mid.gain, midValue, now);
-    smoothParameter(treble.gain, trebleValue, now);
-    smoothParameter(volume.gain, dbToGain(-16 + volumeValue * 16), now);
+    smoothParameter(preamp.gain, 1 + gain * gain * 22, now);
+    smoothParameter(bass.gain, centeredEqDb(pedal, "bass"), now);
+    smoothParameter(mid.gain, centeredEqDb(pedal, "mid"), now);
+    smoothParameter(treble.gain, centeredEqDb(pedal, "treble"), now);
+    smoothParameter(
+      volume.gain,
+      dbToGain(-16 + normalizedParam(pedal, "volume") * 16),
+      now,
+    );
+    setBypass(bypassGain, effectGain, pedal.enabled, now);
+  };
+
+  update(state, context.currentTime);
+  return makeModule(input, output, nodes, update);
+}
+
+interface CabinetAudioParameters {
+  lowCutHz: number;
+  highCutHz: number;
+  characterDb: number;
+  levelGain: number;
+}
+
+function getCabinetAudioParameters(pedal: PedalState): CabinetAudioParameters {
+  return {
+    lowCutHz: clamp(getParam(pedal, "lowCut"), 40, 180),
+    highCutHz: clamp(getParam(pedal, "highCut"), 2500, 12000),
+    characterDb: -3 + normalizedParam(pedal, "character") * 10,
+    levelGain: dbToGain(-12 + normalizedParam(pedal, "level") * 12),
+  };
+}
+
+function createCabinetModule(context: AudioContext, state: PedalState): PedalModule {
+  const input = context.createGain();
+  const output = context.createGain();
+  const bypassGain = context.createGain();
+  const effectGain = context.createGain();
+  const highPass = context.createBiquadFilter();
+  const character = context.createBiquadFilter();
+  const lowPass = context.createBiquadFilter();
+  const level = context.createGain();
+  const initialValues = getCabinetAudioParameters(state);
+
+  bypassGain.gain.value = state.enabled ? 0 : 1;
+  effectGain.gain.value = state.enabled ? 1 : 0;
+  highPass.type = "highpass";
+  highPass.frequency.value = initialValues.lowCutHz;
+  highPass.Q.value = 0.7;
+  character.type = "peaking";
+  character.frequency.value = 850;
+  character.Q.value = 0.85;
+  character.gain.value = initialValues.characterDb;
+  lowPass.type = "lowpass";
+  lowPass.frequency.value = initialValues.highCutHz;
+  lowPass.Q.value = 0.7;
+  level.gain.value = initialValues.levelGain;
+
+  input.connect(bypassGain);
+  bypassGain.connect(output);
+  input.connect(highPass);
+  highPass.connect(character);
+  character.connect(lowPass);
+  lowPass.connect(level);
+  level.connect(effectGain);
+  effectGain.connect(output);
+
+  const nodes: AudioNode[] = [
+    input,
+    output,
+    bypassGain,
+    effectGain,
+    highPass,
+    character,
+    lowPass,
+    level,
+  ];
+  const update = (pedal: PedalState, now: number): void => {
+    const values = getCabinetAudioParameters(pedal);
+
+    smoothParameter(highPass.frequency, values.lowCutHz, now);
+    smoothParameter(character.gain, values.characterDb, now);
+    smoothParameter(lowPass.frequency, values.highCutHz, now);
+    smoothParameter(level.gain, values.levelGain, now);
     setBypass(bypassGain, effectGain, pedal.enabled, now);
   };
 
@@ -1260,6 +1537,126 @@ export function getDelayAudioParameters(
   };
 }
 
+export const REVERB_FEEDBACK_MAX = 0.85;
+
+export interface ReverbAudioParameters {
+  preDelaySeconds: number;
+  delayTimes: number[];
+  feedbackGains: number[];
+  dampingHz: number;
+  directGain: number;
+  wetGain: number;
+}
+
+const REVERB_BASE_DELAY_SECONDS = [0.071, 0.089, 0.113, 0.137] as const;
+
+export function getReverbAudioParameters(
+  pedal: PedalState,
+): ReverbAudioParameters {
+  const size = normalizedParam(pedal, "size");
+  const decaySeconds = clamp(getParam(pedal, "decay"), 0.3, 8);
+  const mix = normalizedParam(pedal, "mix");
+  const sizeScale = 0.65 + size * 0.7;
+  const delayTimes = REVERB_BASE_DELAY_SECONDS.map((baseTime) =>
+    clamp(baseTime * sizeScale, 0.035, 0.2),
+  );
+  const feedbackGains = delayTimes.map((delayTime) =>
+    clamp(10 ** ((-3 * delayTime) / decaySeconds), 0.08, REVERB_FEEDBACK_MAX),
+  );
+
+  return {
+    preDelaySeconds: 0.006 + size * 0.018,
+    delayTimes,
+    feedbackGains,
+    dampingHz: 5200 - size * 1800,
+    directGain: Math.sqrt(1 - mix),
+    wetGain: Math.sqrt(mix) * 0.55,
+  };
+}
+
+function createReverbModule(context: AudioContext, state: PedalState): PedalModule {
+  const input = context.createGain();
+  const output = context.createGain();
+  const bypassGain = context.createGain();
+  const effectGain = context.createGain();
+  const effectInput = context.createGain();
+  const effectOutput = context.createGain();
+  const directMix = context.createGain();
+  const wetMix = context.createGain();
+  const wetBus = context.createGain();
+  const preDelay = context.createDelay(0.25);
+  const initialValues = getReverbAudioParameters(state);
+  const delayLines = initialValues.delayTimes.map(() => context.createDelay(0.25));
+  const dampingFilters = initialValues.delayTimes.map(() => context.createBiquadFilter());
+  const feedbackGains = initialValues.delayTimes.map(() => context.createGain());
+  const tapGains = initialValues.delayTimes.map(() => context.createGain());
+
+  bypassGain.gain.value = state.enabled ? 0 : 1;
+  effectGain.gain.value = state.enabled ? 1 : 0;
+  directMix.gain.value = initialValues.directGain;
+  wetMix.gain.value = initialValues.wetGain;
+  preDelay.delayTime.value = initialValues.preDelaySeconds;
+  delayLines.forEach((delayLine, index) => {
+    delayLine.delayTime.value = initialValues.delayTimes[index];
+    dampingFilters[index].type = "lowpass";
+    dampingFilters[index].frequency.value = initialValues.dampingHz;
+    dampingFilters[index].Q.value = 0.7;
+    feedbackGains[index].gain.value = initialValues.feedbackGains[index];
+    tapGains[index].gain.value = 0.3;
+  });
+
+  input.connect(bypassGain);
+  bypassGain.connect(output);
+  input.connect(effectInput);
+  effectInput.connect(directMix);
+  directMix.connect(effectOutput);
+  effectInput.connect(preDelay);
+  delayLines.forEach((delayLine, index) => {
+    preDelay.connect(delayLine);
+    delayLine.connect(dampingFilters[index]);
+    dampingFilters[index].connect(tapGains[index]);
+    tapGains[index].connect(wetBus);
+    dampingFilters[index].connect(feedbackGains[index]);
+    feedbackGains[index].connect(delayLine);
+  });
+  wetBus.connect(wetMix);
+  wetMix.connect(effectOutput);
+  effectOutput.connect(effectGain);
+  effectGain.connect(output);
+
+  const nodes: AudioNode[] = [
+    input,
+    output,
+    bypassGain,
+    effectGain,
+    effectInput,
+    effectOutput,
+    directMix,
+    wetMix,
+    wetBus,
+    preDelay,
+    ...delayLines,
+    ...dampingFilters,
+    ...feedbackGains,
+    ...tapGains,
+  ];
+  const update = (pedal: PedalState, now: number): void => {
+    const values = getReverbAudioParameters(pedal);
+
+    smoothParameter(preDelay.delayTime, values.preDelaySeconds, now);
+    delayLines.forEach((delayLine, index) => {
+      smoothParameter(delayLine.delayTime, values.delayTimes[index], now);
+      smoothParameter(dampingFilters[index].frequency, values.dampingHz, now);
+      smoothParameter(feedbackGains[index].gain, values.feedbackGains[index], now);
+    });
+    smoothParameter(directMix.gain, values.directGain, now);
+    smoothParameter(wetMix.gain, values.wetGain, now);
+    setBypass(bypassGain, effectGain, pedal.enabled, now);
+  };
+
+  update(state, context.currentTime);
+  return makeModule(input, output, nodes, update);
+}
 function makeModule(
   input: GainNode,
   output: GainNode,

@@ -1543,3 +1543,491 @@ input:disabled {
     grid-template-columns: 190px minmax(500px, 1fr) 275px;
   }
 }
+/* Pedalboard-first desktop workbench */
+.tonechain-app {
+  width: min(1480px, calc(100% - 36px));
+  padding: 14px 0 28px;
+}
+
+.app-header {
+  min-height: 54px;
+  margin-bottom: 8px;
+}
+
+.brand-mark {
+  flex-basis: 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 20px;
+}
+
+.brand-lockup {
+  gap: 12px;
+}
+
+.brand-lockup h1 {
+  font-size: 32px;
+}
+
+.brand-lockup p {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.status-chip {
+  padding: 5px 9px;
+  font-size: 11px;
+}
+
+.error-banner {
+  margin-bottom: 8px;
+  padding-block: 8px;
+}
+
+.recording-panel {
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 72px;
+  margin-bottom: 8px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+}
+
+.recording-panel > .panel-heading {
+  align-items: center;
+  min-height: 50px;
+  margin: 0;
+  padding-right: 12px;
+  border-right: 1px solid #3b3f41;
+}
+
+.recording-panel > .panel-heading h2 {
+  font-size: 15px;
+}
+
+.recording-ready-badge {
+  padding: 4px 7px;
+  font-size: 9px;
+}
+
+.permission-callout {
+  min-height: 52px;
+  margin: 0;
+  padding: 7px 10px;
+}
+
+.permission-callout h3 {
+  font-size: 13px;
+}
+
+.permission-callout p {
+  font-size: 11px;
+}
+
+.permission-callout .primary-button {
+  min-height: 38px;
+  white-space: nowrap;
+}
+
+.input-workbench {
+  grid-template-columns: minmax(180px, 0.75fr) minmax(280px, 1.35fr) minmax(180px, 0.8fr);
+  gap: 12px;
+}
+
+.device-select {
+  height: 36px;
+}
+
+.field-help,
+.level-feedback,
+.record-controls > p {
+  font-size: 10px;
+}
+
+.level-feedback {
+  min-height: 0;
+  white-space: nowrap;
+}
+
+.record-button {
+  min-height: 42px;
+}
+
+.countdown-display {
+  min-height: 54px;
+  padding: 6px 9px;
+}
+
+.countdown-number {
+  flex-basis: 42px;
+  width: 42px;
+  height: 42px;
+  font-size: 24px;
+}
+
+.record-progress {
+  gap: 5px;
+  padding: 7px 9px;
+}
+
+.recording-summary {
+  min-height: 50px;
+}
+
+.take-feedback,
+.recording-summary .memory-note {
+  font-size: 11px;
+}
+
+.workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.transport-panel {
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+}
+
+.transport-topline {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  align-items: center;
+  margin: 0;
+  padding-right: 12px;
+  border-right: 1px solid #3b3f41;
+}
+
+.transport-topline h2 {
+  font-size: 15px;
+}
+
+.transport-topline .secondary-button {
+  min-height: 30px;
+  padding: 0 9px;
+  font-size: 10px;
+}
+
+.transport-main {
+  grid-template-columns: auto minmax(220px, 1fr) 190px 150px;
+  gap: 12px;
+}
+
+.transport-controls button {
+  min-height: 38px;
+}
+
+.compare-safety-row {
+  grid-column: 2;
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+.auto-match-toggle {
+  min-height: 30px;
+  padding: 0;
+}
+
+.auto-match-toggle small {
+  font-size: 9px;
+}
+
+.pedal-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  grid-template-areas:
+    "library library"
+    "board inspector";
+  gap: 8px;
+}
+
+.pedal-library,
+.pedalboard-panel,
+.pedal-inspector {
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.25);
+}
+
+.pedal-library {
+  grid-area: library;
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "library-title library-help library-actions"
+    "library-items library-items library-items";
+  gap: 7px 14px;
+  align-items: center;
+  min-height: 0;
+  padding: 9px 12px;
+}
+
+.pedal-library > .panel-heading {
+  grid-area: library-title;
+}
+
+.pedal-library > .panel-help {
+  grid-area: library-help;
+  line-height: 1.35;
+}
+
+.pedal-library > .panel-help strong {
+  color: var(--amber-soft);
+}
+
+.pedal-library > .panel-help span {
+  display: block;
+  margin-top: 2px;
+  color: #c5c7c2;
+}
+
+.library-grid {
+  grid-area: library-items;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0;
+}
+
+.library-pedal {
+  grid-template-columns: 6px minmax(0, 1fr) auto;
+  min-height: 52px;
+  padding: 7px 8px;
+  border-radius: 9px;
+}
+
+.library-pedal-color {
+  width: 6px;
+  height: 32px;
+}
+
+.library-pedal-copy strong {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-pedal-copy small {
+  font-size: 9px;
+}
+
+.library-pedal-action {
+  font-size: 16px;
+}
+
+.library-actions {
+  grid-area: library-actions;
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.recommended-reset-button,
+.clear-chain-button {
+  min-height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.recommended-reset-button {
+  border: 1px solid rgb(244 180 63 / 0.44);
+  background: rgb(244 180 63 / 0.09);
+  color: var(--amber-soft);
+}
+
+.clear-chain-button {
+  border: 1px solid #505456;
+  background: #25282a;
+  color: #d2d1ca;
+}
+
+.pedalboard-panel {
+  grid-area: board;
+  min-height: 404px;
+  padding: 12px;
+}
+
+.pedal-inspector {
+  grid-area: inspector;
+  min-height: 404px;
+  max-height: 470px;
+  padding: 14px;
+  overflow: auto;
+}
+
+.signal-labels {
+  margin-top: 8px;
+}
+
+.pedal-chain-list {
+  min-height: 326px;
+  gap: 6px;
+  justify-content: flex-start;
+  padding: 16px 2px 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.pedal-chain-item {
+  flex: 0 1 158px;
+  min-width: 124px;
+  gap: 5px;
+}
+
+.signal-arrow {
+  font-size: 13px;
+}
+
+.pedal-card {
+  min-width: 118px;
+  max-width: 158px;
+  min-height: 252px;
+  padding: 10px 8px 9px;
+  border-radius: 11px;
+}
+
+.pedal-card::after {
+  display: none;
+}
+
+.pedal-drag-handle {
+  font-size: 8px;
+}
+
+.pedal-name {
+  font-size: 12px;
+}
+
+.pedal-mini-knobs {
+  gap: 3px;
+  margin: 9px 0;
+}
+
+.pedal-mini-knobs i {
+  width: 20px;
+  height: 20px;
+}
+
+.footswitch {
+  width: 44px;
+  height: 44px;
+  margin: 7px auto;
+  border-width: 3px !important;
+  font-size: 9px;
+}
+
+.pedal-card .pedal-controls {
+  gap: 4px;
+}
+
+.pedal-card .pedal-controls button {
+  min-height: 26px;
+  padding-inline: 6px;
+}
+
+.empty-board {
+  min-height: 300px;
+}
+
+.inspector-section {
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+.inspector-section h3 {
+  margin: 0 0 5px;
+  color: var(--amber-soft);
+  font-size: 12px;
+}
+
+.inspector-section p {
+  font-size: 11px;
+}
+
+.knob-grid {
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.knob-control {
+  gap: 5px;
+  padding: 7px;
+}
+
+.knob-help {
+  min-height: 0;
+  font-size: 9px;
+}
+
+.inspector-empty {
+  min-height: 350px;
+}
+
+.app-footer {
+  padding-top: 10px;
+}
+
+@media (max-width: 1240px) and (min-width: 1100px) {
+  .tonechain-app {
+    width: calc(100% - 24px);
+  }
+
+  .recording-panel,
+  .transport-panel {
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
+
+  .transport-main {
+    grid-template-columns: auto minmax(180px, 1fr) 170px 130px;
+    gap: 8px;
+  }
+
+  .pedal-workspace {
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+
+  .pedal-chain-item {
+    min-width: 120px;
+  }
+}
+
+@media (max-width: 1099px) {
+  .tonechain-app {
+    display: grid;
+    width: 100%;
+    min-height: 100vh;
+    place-items: center;
+    padding: 24px;
+  }
+
+  .tonechain-app > :not(.small-screen-notice) {
+    display: none !important;
+  }
+
+  .small-screen-notice {
+    display: grid;
+    width: min(520px, 100%);
+    gap: 10px;
+    padding: 30px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+}

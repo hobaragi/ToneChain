@@ -4,7 +4,7 @@ import "./globals.css";
 
 const title = "ToneChain";
 const description =
-  "내 기타 소리에 이펙터를 하나씩 연결하고 같은 위치에서 Dry와 FX를 비교해보세요.";
+  "한눈에 보이는 페달보드에서 6가지 기타 장비를 연결하고 같은 연주로 Dry와 FX를 비교해보세요.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();

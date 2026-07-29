@@ -31,14 +31,14 @@ type PedalColorStyle = CSSProperties & {
 
 const RECORDING_MS = 8_000;
 const PEDAL_TYPES = Object.keys(PEDAL_DEFINITIONS) as PedalType[];
-const RECOMMENDED_ORDER: PedalType[] = ["overdrive", "ampCab", "delay"];
-
-const WORKFLOW_STEPS = [
-  { number: 1, label: "인터페이스 연결" },
-  { number: 2, label: "8초 녹음" },
-  { number: 3, label: "Dry / FX 비교" },
-  { number: 4, label: "페달보드 만들기" },
-] as const;
+const RECOMMENDED_ORDER: PedalType[] = [
+  "overdrive",
+  "distortion",
+  "amp",
+  "cabinet",
+  "delay",
+  "reverb",
+];
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
@@ -149,6 +149,7 @@ function getDeviceName(device: MediaDeviceInfo, index: number) {
 export function ToneChainApp() {
   const recorderRef = useRef<InputRecorder | null>(null);
   const engineRef = useRef<ToneChainAudioEngine | null>(null);
+  const pedalsRef = useRef<PedalState[]>([]);
   const recordingRunRef = useRef(0);
   const recordingPeakRef = useRef(Number.NEGATIVE_INFINITY);
   const playbackBusyRef = useRef(false);
@@ -251,6 +252,7 @@ export function ToneChainApp() {
   }, [captureStatus, hasRecording, inputStatus]);
 
   useEffect(() => {
+    pedalsRef.current = pedals;
     engineRef.current?.setPedals(pedals);
   }, [pedals]);
 
@@ -416,7 +418,7 @@ export function ToneChainApp() {
 
       const engine = ensureEngine();
       const duration = await engine.loadRecording(recordingBlob);
-      engine.setPedals(pedals);
+      engine.setPedals(pedalsRef.current);
       engine.setCompare(compareMode);
       engine.setAutoMatch(autoMatch);
       engine.setMasterDb(masterDb);
@@ -657,12 +659,24 @@ export function ToneChainApp() {
   };
 
   const resetRecommendedChain = () => {
-    setPedals(RECOMMENDED_ORDER.map((type) => createDefaultPedal(type)));
+    setPedals(
+      RECOMMENDED_ORDER.map((type) => ({
+        ...createDefaultPedal(type),
+        enabled: false,
+      })),
+    );
     setSelectedPedalType("overdrive");
     setCompareMode("fx");
     setBoardMessage(
-      "추천 순서인 Overdrive → Amp+Cab → Delay로 맞췄어요.",
+      "추천 6개 체인을 채웠어요. 전체를 끈 상태에서 하나씩 켜며 비교해 보세요.",
     );
+  };
+
+  const clearChain = () => {
+    setPedals([]);
+    setSelectedPedalType(null);
+    setCompareMode("dry");
+    setBoardMessage("페달보드를 모두 비웠어요.");
   };
 
   const beginDrag = (
@@ -736,14 +750,6 @@ export function ToneChainApp() {
   const selectedDefinition = selectedPedal
     ? PEDAL_DEFINITIONS[selectedPedal.type]
     : null;
-  const activeStep = !hasRecording
-    ? inputStatus === "ready"
-      ? 2
-      : 1
-    : pedals.length === 0
-      ? 3
-      : 4;
-
   return (
     <main className="tonechain-app">
       <section
@@ -784,30 +790,6 @@ export function ToneChainApp() {
           </div>
         </header>
 
-        <nav className="workflow-navigation" aria-label="ToneChain 사용 순서">
-          <ol className="workflow-steps">
-            {WORKFLOW_STEPS.map((step) => {
-              const isActive = step.number === activeStep;
-              const isComplete = step.number < activeStep;
-
-              return (
-                <li
-                  key={step.number}
-                  className={`workflow-step${
-                    isActive ? " is-active" : ""
-                  }${isComplete ? " is-complete" : ""}`}
-                  aria-current={isActive ? "step" : undefined}
-                >
-                  <span className="step-number" aria-hidden="true">
-                    {isComplete ? "✓" : step.number}
-                  </span>
-                  <span className="step-label">{step.label}</span>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
-
         {errorMessage ? (
           <div className="error-banner" role="alert">
             <span aria-hidden="true">!</span>
@@ -831,14 +813,8 @@ export function ToneChainApp() {
         >
           <div className="panel-heading">
             <div>
-              <p className="section-kicker">
-                {hasRecording ? "SOURCE READY" : "START HERE"}
-              </p>
-              <h2 id="recording-title">
-                {hasRecording
-                  ? "기타 원음이 준비됐어요"
-                  : "기타 원음을 먼저 담아요"}
-              </h2>
+              <p className="section-kicker">INPUT &amp; 8-SECOND TAKE</p>
+              <h2 id="recording-title">기타 입력 · 8초 녹음</h2>
             </div>
             {hasRecording ? (
               <span className="recording-ready-badge">✓ 8초 녹음 완료</span>
@@ -848,15 +824,9 @@ export function ToneChainApp() {
           {!hasRecording && inputStatus === "idle" ? (
             <div className="permission-callout">
               <div className="permission-copy">
-                <span className="permission-icon" aria-hidden="true">
-                  IN
-                </span>
                 <div>
-                  <h3>오디오 인터페이스를 연결해 주세요</h3>
-                  <p>
-                    기타는 INST/Hi-Z 입력에 꽂아 주세요. 입력 소리는 바로
-                    재생하지 않아서 울림이 생기지 않아요.
-                  </p>
+                  <h3>기타 입력을 연결하세요</h3>
+                  <p>인터페이스의 INST/Hi-Z에 기타를 꽂으면 입력 크기를 바로 확인할 수 있어요.</p>
                 </div>
               </div>
               <button
@@ -864,7 +834,7 @@ export function ToneChainApp() {
                 className="primary-button"
                 onClick={handleConnect}
               >
-                오디오 인터페이스 연결
+                입력 연결
               </button>
             </div>
           ) : null}
@@ -1014,22 +984,21 @@ export function ToneChainApp() {
           ) : null}
         </section>
 
-        {hasRecording ? (
-          <div className="workspace">
+        <div className="workspace">
             <section
               className="transport-panel"
               aria-labelledby="transport-title"
             >
               <div className="transport-topline">
                 <div>
-                  <p className="section-kicker">SAME TAKE, FAIR COMPARE</p>
-                  <h2 id="transport-title">같은 연주로 비교해요</h2>
+                  <p className="section-kicker">PLAY &amp; FAIR COMPARE</p>
+                  <h2 id="transport-title">재생 · Dry / FX</h2>
                 </div>
                 <button
                   type="button"
                   className="secondary-button"
                   onClick={() => void handleRerecord()}
-                  disabled={inputStatus === "opening"}
+                  disabled={!hasRecording || inputStatus === "opening"}
                 >
                   ↻ 재녹음
                 </button>
@@ -1041,6 +1010,7 @@ export function ToneChainApp() {
                     type="button"
                     className="transport-button"
                     onClick={handleRestart}
+                    disabled={!hasRecording || inputStatus !== "idle"}
                     aria-label="처음으로 돌아가기"
                   >
                     |◀
@@ -1049,7 +1019,7 @@ export function ToneChainApp() {
                     type="button"
                     className="transport-button is-primary"
                     onClick={() => void handlePlayPause()}
-                    disabled={isPlaybackStarting || inputStatus !== "idle"}
+                    disabled={!hasRecording || isPlaybackStarting || inputStatus !== "idle"}
                     aria-label={
                       isPlaying ? "재생 일시정지" : "기타 원음 재생"
                     }
@@ -1081,6 +1051,7 @@ export function ToneChainApp() {
                       0,
                       recordingDuration,
                     )}
+                    disabled={!hasRecording}
                     onChange={(event) =>
                       handleSeek(Number(event.target.value))
                     }
@@ -1090,6 +1061,7 @@ export function ToneChainApp() {
                     <input
                       type="checkbox"
                       checked={loopEnabled}
+                      disabled={!hasRecording}
                       onChange={(event) =>
                         setLoopEnabled(event.target.checked)
                       }
@@ -1188,8 +1160,8 @@ export function ToneChainApp() {
                   </div>
                 </div>
                 <p className="panel-help">
-                  클릭하거나 보드로 끌어 놓으세요. 같은 페달은 하나만
-                  쓸 수 있어요.
+                  <strong>추천 순서:</strong> 앞에서 힘과 거친 정도를 만들고, Amp와 Cabinet으로 기본 톤을 완성한 뒤 Delay와 Reverb로 공간감을 더해요.
+                  <span>클릭하거나 끌어 놓으세요. 전체를 끈 상태에서 하나씩 켜며 비교해 보세요.</span>
                 </p>
 
                 <div className="library-grid">
@@ -1237,13 +1209,23 @@ export function ToneChainApp() {
                   })}
                 </div>
 
-                <button
-                  type="button"
-                  className="recommended-reset-button"
-                  onClick={resetRecommendedChain}
-                >
-                  ★ 추천 체인으로 리셋
-                </button>
+                <div className="library-actions">
+                  <button
+                    type="button"
+                    className="recommended-reset-button"
+                    onClick={resetRecommendedChain}
+                  >
+                    ★ 추천 6개 채우기
+                  </button>
+                  <button
+                    type="button"
+                    className="clear-chain-button"
+                    onClick={clearChain}
+                    disabled={pedals.length === 0}
+                  >
+                    전체 비우기
+                  </button>
+                </div>
               </aside>
 
               <div
@@ -1264,7 +1246,7 @@ export function ToneChainApp() {
                     <p className="section-kicker">SIGNAL FLOWS LEFT → RIGHT</p>
                     <h2 id="pedalboard-title">내 페달보드</h2>
                   </div>
-                  <span className="pedal-count">{pedals.length} / 3</span>
+                  <span className="pedal-count">{pedals.length} / 6</span>
                 </div>
 
                 <div className="signal-labels" aria-hidden="true">
@@ -1527,9 +1509,9 @@ export function ToneChainApp() {
                       </div>
                     </div>
 
-                    {selectedPedal.type === "ampCab" ? (
+                    {selectedPedal.type === "amp" || selectedPedal.type === "cabinet" ? (
                       <p className="model-note">
-                        이 Amp+Cab은 특정 회사 제품을 복제한 것이 아니라,
+                        Amp와 Cabinet은 특정 회사 제품을 복제한 것이 아니라,
                         소리 변화를 배우기 위한 간단한 모델이에요.
                       </p>
                     ) : null}
@@ -1549,8 +1531,7 @@ export function ToneChainApp() {
                 )}
               </aside>
             </section>
-          </div>
-        ) : null}
+        </div>
 
         <footer className="app-footer">
           <p>
