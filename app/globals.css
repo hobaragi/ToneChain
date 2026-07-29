@@ -2031,3 +2031,113 @@ input:disabled {
     text-align: center;
   }
 }
+/* Compact effect categories */
+.pedal-library {
+  grid-template-areas:
+    "library-title library-help library-actions"
+    "library-categories library-categories library-categories"
+    "library-future library-future library-future";
+  gap: 5px 12px;
+}
+
+.library-category-grid {
+  grid-area: library-categories;
+  display: grid;
+  grid-template-columns: minmax(260px, 1.5fr) repeat(4, minmax(140px, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+.library-category {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #3b3f41;
+  border-radius: 9px;
+  background: rgb(13 15 16 / 0.45);
+}
+
+.library-category-heading {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.library-category-heading h3,
+.library-category-heading p {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.library-category-heading h3 {
+  flex: 0 0 auto;
+  color: var(--amber-soft);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.library-category-heading p {
+  min-width: 0;
+  overflow: hidden;
+  color: #8f9391;
+  font-size: 8px;
+  text-overflow: ellipsis;
+}
+
+.library-category-pedals {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+
+.library-category .library-pedal {
+  min-height: 38px;
+  padding: 4px 6px;
+}
+
+.library-category .library-pedal-color {
+  height: 24px;
+}
+
+.library-category .library-pedal-copy strong {
+  font-size: 10px;
+}
+
+.library-category .library-pedal-copy small {
+  font-size: 8px;
+}
+
+.library-category .library-pedal-action {
+  font-size: 14px;
+}
+
+.library-future-note {
+  grid-area: library-future;
+  margin: 0;
+  color: #777c79;
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+.library-future-note span {
+  margin-right: 4px;
+  color: #939792;
+}
+
+@media (max-width: 1240px) and (min-width: 1100px) {
+  .library-category-grid {
+    grid-template-columns: minmax(230px, 1.45fr) repeat(4, minmax(125px, 1fr));
+    gap: 4px;
+  }
+
+  .library-category {
+    padding: 4px;
+  }
+
+  .library-category-heading p {
+    font-size: 7px;
+  }
+}

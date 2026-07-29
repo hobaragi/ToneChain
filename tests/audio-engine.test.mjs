@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
+  EFFECT_CATEGORY_DEFINITIONS,
+  EFFECT_PLUGINS,
   InputRecorder,
   PEDAL_DEFINITIONS,
+  PEDAL_TYPES,
   REVERB_FEEDBACK_MAX,
   ToneChainAudioEngine,
   createDefaultPedal,
+  createPedalModule,
+  getEffectPlugin,
   getReverbAudioParameters,
 } from "../app/lib/tonechain-audio.ts";
 
@@ -416,4 +422,76 @@ test("짧은 클리핑 피크를 RMS와 따로 잡고 녹음 뒤 입력을 닫�
   assert.ok(blob.size > 0);
   assert.equal(track.stopped, true);
   assert.equal(FakeAudioContext.instances.at(-1).closed, true);
+});
+
+test("registry categories and built-in plugins stay one-to-one", () => {
+  assert.deepEqual(
+    EFFECT_CATEGORY_DEFINITIONS.map((category) => category.id),
+    ["drive", "amp", "cabinet", "delay", "reverb"],
+  );
+  assert.deepEqual(PEDAL_TYPES, [
+    "overdrive",
+    "distortion",
+    "amp",
+    "cabinet",
+    "delay",
+    "reverb",
+  ]);
+  assert.equal(new Set(PEDAL_TYPES).size, PEDAL_TYPES.length);
+  assert.equal(EFFECT_PLUGINS.length, PEDAL_TYPES.length);
+  assert.deepEqual(
+    EFFECT_PLUGINS.map((plugin) => plugin.definition.type),
+    PEDAL_TYPES,
+  );
+
+  const knownCategories = new Set(
+    EFFECT_CATEGORY_DEFINITIONS.map((category) => category.id),
+  );
+  for (const [index, type] of PEDAL_TYPES.entries()) {
+    const plugin = EFFECT_PLUGINS[index];
+    assert.equal(plugin, getEffectPlugin(type));
+    assert.equal(plugin.definition, PEDAL_DEFINITIONS[type]);
+    assert.ok(knownCategories.has(plugin.definition.category));
+    assert.equal(typeof plugin.createModule, "function");
+  }
+});
+
+test("every registered effect factory creates one disposable module", () => {
+  installAudioMocks();
+
+  for (const type of PEDAL_TYPES) {
+    const context = new FakeAudioContext();
+    const effectModule = createPedalModule(context, createDefaultPedal(type));
+    assert.ok(effectModule.input, `${type} input`);
+    assert.ok(effectModule.output, `${type} output`);
+    assert.equal(typeof effectModule.update, "function");
+    assert.equal(typeof effectModule.dispose, "function");
+    effectModule.dispose();
+  }
+});
+
+test("effect files are separated and the public facade contains no DSP", () => {
+  const effectFiles = [
+    "../app/lib/audio/effects/drive/overdrive.ts",
+    "../app/lib/audio/effects/drive/distortion.ts",
+    "../app/lib/audio/effects/amp/amp.ts",
+    "../app/lib/audio/effects/cabinet/cabinet.ts",
+    "../app/lib/audio/effects/delay/delay.ts",
+    "../app/lib/audio/effects/reverb/reverb.ts",
+  ];
+
+  for (const file of effectFiles) {
+    assert.ok(existsSync(new URL(file, import.meta.url)), `${file} should exist`);
+  }
+
+  const facadeSource = readFileSync(
+    new URL("../app/lib/tonechain-audio.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(facadeSource, /from "\.\/audio\//);
+  assert.doesNotMatch(
+    facadeSource,
+    /\b(createGain|createDelay|createWaveShaper|createBiquadFilter)\s*\(/,
+  );
+  assert.doesNotMatch(facadeSource, /class ToneChainAudioEngine/);
 });

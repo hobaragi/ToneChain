@@ -1,8 +1,30 @@
 import assert from "node:assert/strict";
-import { access, readFile, stat } from "node:fs/promises";
+import { access, readFile, readdir, stat } from "node:fs/promises";
 import test from "node:test";
 
+import {
+  EFFECT_CATEGORY_DEFINITIONS,
+  EFFECT_PLUGINS,
+  UPLOAD_EXECUTION_IMPLEMENTED,
+  validateUploadEffectManifest,
+} from "../app/lib/tonechain-audio.ts";
+
 const root = new URL("../", import.meta.url);
+
+async function listTypeScriptFiles(directoryUrl) {
+  const entries = await readdir(directoryUrl, { withFileTypes: true });
+  const files = await Promise.all(
+    entries.map((entry) => {
+      const childUrl = new URL(
+        `${entry.name}${entry.isDirectory() ? "/" : ""}`,
+        directoryUrl,
+      );
+      return entry.isDirectory() ? listTypeScriptFiles(childUrl) : [childUrl];
+    }),
+  );
+
+  return files.flat().filter((fileUrl) => fileUrl.pathname.endsWith(".ts"));
+}
 
 async function render() {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -56,30 +78,132 @@ test("server-renders the Korean ToneChain workbench", async () => {
   assert.match(html, /ToneChain은 지금 PC용/);
   assert.doesNotMatch(html, /Your site is taking shape|Building your site/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/);
+  assert.doesNotMatch(html, /<input[^>]+type=["']file["']/i);
 });
 
 test("keeps the MVP recording and safety limits explicit", async () => {
-  const [ui, audio, packageJson] = await Promise.all([
+  const [ui, engine, recorder, delay, packageJson] = await Promise.all([
     readFile(new URL("../app/components/ToneChainApp.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/lib/tonechain-audio.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/lib/audio/engine.ts", import.meta.url), "utf8"),
+    readFile(
+      new URL("../app/lib/audio/input-recorder.ts", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../app/lib/audio/effects/delay/delay.ts", import.meta.url),
+      "utf8",
+    ),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
   ]);
 
   assert.match(ui, /const RECORDING_MS = 8_000/);
-  assert.match(
-    ui,
-    /"overdrive",\s*"distortion",\s*"amp",\s*"cabinet",\s*"delay",\s*"reverb"/s,
-  );
+  assert.match(ui, /EFFECT_CATEGORY_DEFINITIONS\.map\(/);
+  assert.match(ui, /PEDAL_TYPES\.filter\(/);
+  assert.doesNotMatch(ui, /type\s*=\s*["']file["']/i);
   assert.doesNotMatch(ui, /WORKFLOW_STEPS|activeStep/);
   assert.match(ui, /pagehide/);
   assert.match(ui, /-18/);
-  assert.match(audio, /const COMPARE_FADE_SECONDS = 0\.04/);
-  assert.match(audio, /echoCancellation: false/);
-  assert.match(audio, /noiseSuppression: false/);
-  assert.match(audio, /autoGainControl: false/);
-  assert.match(audio, /clamp\(getParam\(pedal, "feedback"\) \/ 100, 0, 0\.7\)/);
-  assert.match(audio, /createCeilingCurve\(dbToGain\(-1\)\)/);
+  assert.match(engine, /const COMPARE_FADE_SECONDS = 0\.04/);
+  assert.match(engine, /private masterDb = -18/);
+  assert.match(engine, /createCeilingCurve\(dbToGain\(-1\)\)/);
+  assert.match(recorder, /echoCancellation: false/);
+  assert.match(recorder, /noiseSuppression: false/);
+  assert.match(recorder, /autoGainControl: false/);
+  assert.match(delay, /export const DELAY_FEEDBACK_MAX = 0\.7/);
+  assert.match(
+    delay,
+    /feedback:\s*clamp\([\s\S]*?0,\s*DELAY_FEEDBACK_MAX,\s*\)/,
+  );
   assert.doesNotMatch(packageJson, /react-loading-skeleton|drizzle/);
+});
+
+test("keeps the modular effect contract and upload boundary explicit", async () => {
+  const [effectContract, uploadManifest, effectFiles] = await Promise.all([
+    readFile(
+      new URL("../app/lib/audio/effect-contract.ts", import.meta.url),
+      "utf8",
+    ),
+    readFile(
+      new URL("../app/lib/audio/upload-manifest.ts", import.meta.url),
+      "utf8",
+    ),
+    listTypeScriptFiles(new URL("../app/lib/audio/effects/", import.meta.url)),
+  ]);
+
+  assert.match(effectContract, /export interface EffectPlugin/);
+  assert.equal(EFFECT_PLUGINS.length, 6);
+  assert.deepEqual(
+    effectFiles
+      .map((fileUrl) => decodeURIComponent(fileUrl.pathname).split("/").at(-1))
+      .sort(),
+    [
+      "amp.ts",
+      "cabinet.ts",
+      "delay.ts",
+      "distortion.ts",
+      "overdrive.ts",
+      "reverb.ts",
+    ],
+  );
+  assert.deepEqual(
+    EFFECT_CATEGORY_DEFINITIONS.map((category) => category.id),
+    ["drive", "amp", "cabinet", "delay", "reverb"],
+  );
+
+  assert.equal(UPLOAD_EXECUTION_IMPLEMENTED, false);
+  assert.match(
+    uploadManifest,
+    /const forbiddenKeys = \["code", "script", "url", "module", "import"\]/,
+  );
+
+  const allowedProcessorIds = new Set(["tonechain.safe-drive"]);
+  const safeManifest = {
+    id: "safe-drive",
+    version: "1.0.0",
+    name: "Safe Drive",
+    category: "drive",
+    description: "A safe test effect.",
+    listenFor: "A little more grit.",
+    processor: {
+      format: "wasm",
+      id: "tonechain.safe-drive",
+    },
+    parameters: [],
+  };
+
+  assert.equal(
+    validateUploadEffectManifest(safeManifest, { allowedProcessorIds }).ok,
+    true,
+  );
+
+  for (const key of ["code", "script", "url", "module", "import"]) {
+    const result = validateUploadEffectManifest(
+      { ...safeManifest, [key]: "blocked" },
+      { allowedProcessorIds },
+    );
+    assert.equal(result.ok, false, `${key} must be rejected`);
+  }
+
+  assert.equal(
+    validateUploadEffectManifest(
+      {
+        ...safeManifest,
+        processor: { format: "javascript", id: "tonechain.safe-drive" },
+      },
+      { allowedProcessorIds },
+    ).ok,
+    false,
+  );
+  assert.equal(
+    validateUploadEffectManifest(
+      {
+        ...safeManifest,
+        processor: { format: "wasm", id: "tonechain.unknown" },
+      },
+      { allowedProcessorIds },
+    ).ok,
+    false,
+  );
 });
 
 test("ships only the requested lightweight site surface", async () => {

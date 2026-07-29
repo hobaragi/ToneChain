@@ -60,10 +60,60 @@ npm run build
 - 휴대폰과 태블릿
 - 연주하면서 이펙터 소리를 바로 듣는 실시간 모니터링
 - 녹음 저장, 다운로드, 업로드
+- 사용자 이펙터 파일 업로드와 실행
 - 회원가입, 데이터베이스, 프리셋 공유
 - 실제 제품과 똑같은 정밀 앰프 복제
 
-## 코드 위치
+## 이펙터 카테고리
 
-- 화면: `app/components/ToneChainApp.tsx`
-- 오디오 처리: `app/lib/tonechain-audio.ts`
+| 코드 | 화면 이름 | 쉬운 설명 |
+|---|---|---|
+| `drive` | 드라이브 | 소리를 밀고 찌그러뜨려요 |
+| `amp` | 앰프 | 기본 힘과 EQ |
+| `cabinet` | 캐비닛 | 스피커처럼 끝을 다듬어요 |
+| `delay` | 딜레이 | 반복되는 메아리 |
+| `reverb` | 리버브 | 공간 울림 |
+
+## 코드 구조
+
+```text
+app/
+├─ components/ToneChainApp.tsx
+└─ lib/
+   ├─ tonechain-audio.ts
+   └─ audio/
+      ├─ types.ts
+      ├─ effect-contract.ts
+      ├─ audio-utils.ts
+      ├─ input-recorder.ts
+      ├─ engine.ts
+      ├─ registry.ts
+      ├─ upload-manifest.ts
+      └─ effects/
+         ├─ drive/overdrive.ts
+         ├─ drive/distortion.ts
+         ├─ amp/amp.ts
+         ├─ cabinet/cabinet.ts
+         ├─ delay/delay.ts
+         └─ reverb/reverb.ts
+```
+
+- `ToneChainApp.tsx`: 화면과 사용자 조작
+- `engine.ts`: 녹음 버퍼 재생과 이펙터 체인 연결
+- `effect-contract.ts`: 모든 이펙터가 지켜야 하는 공통 모양
+- `registry.ts`: 사이트에서 사용할 기본 이펙터 목록
+- `tonechain-audio.ts`: 기존 코드가 새 구조를 계속 사용할 수 있게 이어주는 입구
+
+## 새 기본 이펙터 추가하기
+
+1. 알맞은 카테고리를 고르고, `EffectPlugin` 계약에 맞춘 설명과 처리기 파일을 `effects/` 아래에 만든다.
+2. `registry.ts`의 `EFFECT_PLUGINS`에 새 이펙터를 한 번 등록한다.
+3. 노브 범위, 기본값, 피드백과 출력 안전 테스트를 추가하고 `npm test`, `npm run lint`, `npm run build`를 통과시킨다.
+
+구조만 정리할 때는 기존 6개 장비의 소리, 기본값과 추천 순서가 바뀌면 안 됩니다.
+
+## 사용자 이펙터 업로드
+
+실제 사용자 업로드 기능은 아직 없습니다. `upload-manifest.ts`는 미래 형식을 검사하기 위한 경계만 만들며, 업로드한 코드를 실행하지 않습니다.
+
+나중에 추가하더라도 임의 JavaScript가 아니라, 검증된 JSON manifest와 허용된 processor 형식만 받습니다. 알 수 없는 형식, 범위를 벗어난 노브, 위험한 피드백, 너무 큰 파일이나 과도한 CPU·메모리 사용은 거부해야 합니다.

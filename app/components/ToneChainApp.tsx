@@ -11,7 +11,9 @@ import {
 import {
   type PedalState,
   type PedalType,
+  EFFECT_CATEGORY_DEFINITIONS,
   PEDAL_DEFINITIONS,
+  PEDAL_TYPES,
   createDefaultPedal,
   InputRecorder,
   ToneChainAudioEngine,
@@ -30,15 +32,6 @@ type PedalColorStyle = CSSProperties & {
 };
 
 const RECORDING_MS = 8_000;
-const PEDAL_TYPES = Object.keys(PEDAL_DEFINITIONS) as PedalType[];
-const RECOMMENDED_ORDER: PedalType[] = [
-  "overdrive",
-  "distortion",
-  "amp",
-  "cabinet",
-  "delay",
-  "reverb",
-];
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
@@ -660,7 +653,7 @@ export function ToneChainApp() {
 
   const resetRecommendedChain = () => {
     setPedals(
-      RECOMMENDED_ORDER.map((type) => ({
+      PEDAL_TYPES.map((type) => ({
         ...createDefaultPedal(type),
         enabled: false,
       })),
@@ -1160,55 +1153,83 @@ export function ToneChainApp() {
                   </div>
                 </div>
                 <p className="panel-help">
-                  <strong>추천 순서:</strong> 앞에서 힘과 거친 정도를 만들고, Amp와 Cabinet으로 기본 톤을 완성한 뒤 Delay와 Reverb로 공간감을 더해요.
-                  <span>클릭하거나 끌어 놓으세요. 전체를 끈 상태에서 하나씩 켜며 비교해 보세요.</span>
+                  장비를 클릭하거나 보드로 끌어 놓으세요. 같은 장비는 한 번만 쓸 수 있어요.
                 </p>
-
-                <div className="library-grid">
-                  {PEDAL_TYPES.map((type) => {
-                    const definition = PEDAL_DEFINITIONS[type];
-                    const isInstalled = pedals.some(
-                      (pedal) => pedal.type === type,
+                <div className="library-category-grid">
+                  {EFFECT_CATEGORY_DEFINITIONS.map((category) => {
+                    const categoryTypes = PEDAL_TYPES.filter(
+                      (type) => PEDAL_DEFINITIONS[type].category === category.id,
                     );
+                    const headingId = `library-category-${category.id}`;
 
                     return (
-                      <button
-                        key={type}
-                        type="button"
-                        className={`library-pedal${
-                          isInstalled ? " is-installed" : ""
-                        }${draggingType === type ? " is-dragging" : ""}`}
-                        style={
-                          {
-                            "--pedal-color": definition.color,
-                          } as PedalColorStyle
-                        }
-                        onClick={() => addPedal(type)}
-                        draggable={!isInstalled}
-                        onDragStart={(event) =>
-                          beginDrag(event, {
-                            source: "library",
-                            type,
-                          })
-                        }
-                        onDragEnd={finishDrag}
-                        disabled={isInstalled}
+                      <section
+                        key={category.id}
+                        className={`library-category is-${category.id}`}
+                        aria-labelledby={headingId}
                       >
-                        <span className="library-pedal-color" />
-                        <span className="library-pedal-copy">
-                          <strong>{definition.name}</strong>
-                          <small>
-                            {isInstalled ? "보드에 있음" : "클릭해 추가"}
-                          </small>
-                        </span>
-                        <span className="library-pedal-action" aria-hidden="true">
-                          {isInstalled ? "✓" : "+"}
-                        </span>
-                      </button>
+                        <header className="library-category-heading">
+                          <h3 id={headingId}>{category.name}</h3>
+                          <p>{category.description}</p>
+                        </header>
+                        <div className="library-category-pedals">
+                          {categoryTypes.map((type) => {
+                            const definition = PEDAL_DEFINITIONS[type];
+                            const isInstalled = pedals.some(
+                              (pedal) => pedal.type === type,
+                            );
+
+                            return (
+                              <button
+                                key={type}
+                                type="button"
+                                className={`library-pedal${
+                                  isInstalled ? " is-installed" : ""
+                                }${
+                                  draggingType === type ? " is-dragging" : ""
+                                }`}
+                                style={
+                                  {
+                                    "--pedal-color": definition.color,
+                                  } as PedalColorStyle
+                                }
+                                onClick={() => addPedal(type)}
+                                draggable={!isInstalled}
+                                onDragStart={(event) =>
+                                  beginDrag(event, {
+                                    source: "library",
+                                    type,
+                                  })
+                                }
+                                onDragEnd={finishDrag}
+                                disabled={isInstalled}
+                              >
+                                <span className="library-pedal-color" />
+                                <span className="library-pedal-copy">
+                                  <strong>{definition.name}</strong>
+                                  <small>
+                                    {isInstalled ? "보드에 있음" : "클릭해 추가"}
+                                  </small>
+                                </span>
+                                <span
+                                  className="library-pedal-action"
+                                  aria-hidden="true"
+                                >
+                                  {isInstalled ? "✓" : "+"}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </section>
                     );
                   })}
                 </div>
 
+                <p className="library-future-note">
+                  <span aria-hidden="true">ⓘ</span>
+                  사용자 이펙터 불러오기는 다음 버전에서 안전한 파일만 지원할 예정이에요.
+                </p>
                 <div className="library-actions">
                   <button
                     type="button"
