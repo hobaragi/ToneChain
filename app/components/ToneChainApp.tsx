@@ -35,6 +35,10 @@ import {
   diffPresetPedals,
   type PresetComparisonChange,
 } from "../lib/preset-comparison";
+import {
+  commitParameterDraft,
+  formatParameterDraft,
+} from "../lib/parameter-input";
 import { runPresetGraphTransition } from "../lib/preset-transition";
 import comparisonStyles from "../preset-comparison.module.css";
 
@@ -72,6 +76,13 @@ type RotaryKnobProps = {
   description: string;
   onChange: (value: number) => void;
   compact?: boolean;
+};
+
+type PrecisionParameterControlProps = Omit<
+  RotaryKnobProps,
+  "compact"
+> & {
+  disabled: boolean;
 };
 
 const RECORDING_MS = 8_000;
@@ -287,6 +298,190 @@ function RotaryKnob({
     </div>
   );
 }
+
+function PrecisionParameterControl({
+  id,
+  label,
+  value,
+  min,
+  max,
+  step,
+  unit,
+  description,
+  onChange,
+  disabled,
+}: PrecisionParameterControlProps) {
+  const editingRef = useRef(false);
+  const cancelBlurCommitRef = useRef(false);
+  const [draft, setDraft] = useState(() =>
+    formatParameterDraft(value, step),
+  );
+  const [hasError, setHasError] = useState(false);
+  const rangeId = `${id}-range`;
+  const numberId = `${id}-number`;
+  const descriptionId = `${id}-description`;
+  const errorId = `${id}-error`;
+
+  useEffect(() => {
+    if (editingRef.current) {
+      return;
+    }
+
+    setDraft(formatParameterDraft(value, step));
+    setHasError(false);
+  }, [step, value]);
+
+  const commitDraft = () => {
+    const result = commitParameterDraft(
+      draft,
+      value,
+      min,
+      max,
+      step,
+    );
+
+    if (!result.ok) {
+      setDraft(formatParameterDraft(value, step));
+      setHasError(true);
+      return;
+    }
+
+    setDraft(formatParameterDraft(result.value, step));
+    setHasError(false);
+    onChange(result.value);
+  };
+
+  const nudgeDraft = (direction: -1 | 1) => {
+    const current = commitParameterDraft(
+      draft,
+      value,
+      min,
+      max,
+      step,
+    );
+    const next = commitParameterDraft(
+      String(current.value + direction * step),
+      value,
+      min,
+      max,
+      step,
+    );
+
+    setDraft(formatParameterDraft(next.value, step));
+    setHasError(false);
+    onChange(next.value);
+  };
+
+  return (
+    <div className="parameter-control">
+      <div className="parameter-control-heading">
+        <label htmlFor={numberId}>{label}</label>
+        <output htmlFor={`${rangeId} ${numberId}`}>
+          {formatKnobValue(value, unit)}
+        </output>
+      </div>
+      <div className="parameter-control-row">
+        <input
+          id={rangeId}
+          className="parameter-range"
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          disabled={disabled}
+          aria-label={`${label} 슬라이더`}
+          aria-describedby={descriptionId}
+          onChange={(event) => {
+            const result = commitParameterDraft(
+              event.target.value,
+              value,
+              min,
+              max,
+              step,
+            );
+            if (!result.ok) {
+              return;
+            }
+
+            setDraft(formatParameterDraft(result.value, step));
+            setHasError(false);
+            onChange(result.value);
+          }}
+        />
+        <div className="parameter-number-wrap">
+          <input
+            id={numberId}
+            className="parameter-number-input"
+            type="number"
+            inputMode="decimal"
+            min={min}
+            max={max}
+            step={step}
+            value={draft}
+            disabled={disabled}
+            aria-invalid={hasError}
+            aria-describedby={`${descriptionId}${
+              hasError ? ` ${errorId}` : ""
+            }`}
+            onFocus={(event) => {
+              editingRef.current = true;
+              cancelBlurCommitRef.current = false;
+              event.currentTarget.select();
+            }}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setHasError(false);
+            }}
+            onBlur={() => {
+              editingRef.current = false;
+              if (cancelBlurCommitRef.current) {
+                cancelBlurCommitRef.current = false;
+                return;
+              }
+              commitDraft();
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commitDraft();
+                event.currentTarget.select();
+                return;
+              }
+
+              if (event.key === "Escape") {
+                cancelBlurCommitRef.current = true;
+                setDraft(formatParameterDraft(value, step));
+                setHasError(false);
+                return;
+              }
+
+              if (event.key === "ArrowUp") {
+                event.preventDefault();
+                nudgeDraft(1);
+              } else if (event.key === "ArrowDown") {
+                event.preventDefault();
+                nudgeDraft(-1);
+              }
+            }}
+          />
+          <span className="parameter-unit" aria-hidden="true">
+            {unit || "값"}
+          </span>
+        </div>
+      </div>
+      <span id={descriptionId} className="sr-only">
+        {description}
+      </span>
+      {hasError ? (
+        <p id={errorId} className="parameter-error" role="alert">
+          {min}에서 {max} 사이의 숫자를 입력하세요.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function getFriendlyAudioError(error: unknown, action: "connect" | "record") {
   const errorName = error instanceof DOMException ? error.name : "";
 
@@ -1197,24 +1392,78 @@ export function ToneChainApp() {
     );
   };
 
+  const openParameterTray = (
+    type: PedalType,
+    trigger: HTMLButtonElement,
+  ) => {
+    if (isPresetCompareReady || isPresetTransitioning) {
+      return;
+    }
+
+    inspectorTriggerRef.current = trigger;
+    setSelectedPedalType(type);
+    setActiveDrawer("inspector");
+    window.requestAnimationFrame(() => {
+      const firstNumberInput = document.querySelector<HTMLInputElement>(
+        "#pedal-inspector-drawer .parameter-number-input",
+      );
+      firstNumberInput?.focus();
+      firstNumberInput?.select();
+    });
+  };
+
   const updatePedalParameter = (
     type: PedalType,
     parameterKey: string,
     value: number,
   ) => {
-    setPedals((currentPedals) =>
-      currentPedals.map((pedal) =>
-        pedal.type === type
-          ? {
-              ...pedal,
-              params: {
-                ...pedal.params,
-                [parameterKey]: value,
-              },
-            }
-          : pedal,
-      ),
+    if (isPresetCompareReady || isPresetTransitioning) {
+      return;
+    }
+    if (presetTransitionBusyRef.current) {
+      return;
+    }
+
+    const knobDefinition = PEDAL_DEFINITIONS[type].knobs.find(
+      (knob) => knob.key === parameterKey,
     );
+    if (!knobDefinition) {
+      return;
+    }
+
+    const fineStep = knobDefinition.fineStep ?? knobDefinition.step;
+    setPedals((currentPedals) => {
+      let changed = false;
+      const nextPedals = currentPedals.map((pedal) => {
+        if (pedal.type !== type) {
+          return pedal;
+        }
+
+        const currentValue =
+          pedal.params[parameterKey] ?? knobDefinition.defaultValue;
+        const normalized = commitParameterDraft(
+          String(value),
+          currentValue,
+          knobDefinition.min,
+          knobDefinition.max,
+          fineStep,
+        );
+        if (!normalized.ok || Object.is(normalized.value, currentValue)) {
+          return pedal;
+        }
+
+        changed = true;
+        return {
+          ...pedal,
+          params: {
+            ...pedal.params,
+            [parameterKey]: normalized.value,
+          },
+        };
+      });
+
+      return changed ? nextPedals : currentPedals;
+    });
   };
 
   const resetRecommendedChain = () => {
@@ -2091,12 +2340,46 @@ export function ToneChainApp() {
                               data-slot-index={slotIndex}
                               tabIndex={0}
                               draggable
-                              aria-label={`${definition.name}, ${slotIndex + 1}번 슬롯. 방향키로 옮기고 Delete 키로 뺄 수 있어요.`}
+                              aria-label={`${definition.name}, ${slotIndex + 1}번 슬롯. Enter로 정밀 조절을 열고, 방향키로 옮기며 Delete 키로 뺄 수 있어요.`}
                               onFocus={() =>
                                 setSelectedPedalType(pedal.type)
                               }
+                              onClick={(event) => {
+                                const clickTarget = event.target;
+                                if (
+                                  !(clickTarget instanceof Element) ||
+                                  clickTarget.closest(
+                                    "button, .rotary-knob, input",
+                                  )
+                                ) {
+                                  return;
+                                }
+
+                                const trigger =
+                                  event.currentTarget.querySelector<HTMLButtonElement>(
+                                    ".pedal-card-main",
+                                  );
+                                if (trigger) {
+                                  openParameterTray(pedal.type, trigger);
+                                }
+                              }}
                               onKeyDown={(event) => {
                                 if (event.target !== event.currentTarget) {
+                                  return;
+                                }
+
+                                if (
+                                  event.key === "Enter" ||
+                                  event.key === " "
+                                ) {
+                                  event.preventDefault();
+                                  const trigger =
+                                    event.currentTarget.querySelector<HTMLButtonElement>(
+                                      ".pedal-card-main",
+                                    );
+                                  if (trigger) {
+                                    openParameterTray(pedal.type, trigger);
+                                  }
                                   return;
                                 }
 
@@ -2174,12 +2457,13 @@ export function ToneChainApp() {
                                 <button
                                   type="button"
                                   className="pedal-card-main"
-                                  onClick={(event) => {
-                                    inspectorTriggerRef.current =
-                                      event.currentTarget;
-                                    setSelectedPedalType(pedal.type);
-                                    setActiveDrawer("inspector");
-                                  }}
+                                  onClick={(event) =>
+                                    openParameterTray(
+                                      pedal.type,
+                                      event.currentTarget,
+                                    )
+                                  }
+                                  aria-label={`${definition.name} 정밀 조절 열기`}
                                   aria-pressed={isSelected}
                                   aria-expanded={
                                     activeDrawer === "inspector" && isSelected
@@ -2190,7 +2474,7 @@ export function ToneChainApp() {
                                     {definition.name}
                                   </span>
                                   <span className="pedal-detail-hint">
-                                    DETAIL
+                                    정밀 조절
                                   </span>
                                 </button>
                               </div>
@@ -2477,12 +2761,17 @@ export function ToneChainApp() {
 
               <aside
                 id="pedal-inspector-drawer"
-                className={`pedal-inspector overlay-drawer${
+                className={`pedal-inspector parameter-tray overlay-drawer${
                   activeDrawer === "inspector" ? " is-open" : ""
                 }`}
+                role="region"
                 aria-labelledby="pedal-inspector-title"
                 aria-hidden={activeDrawer !== "inspector"}
-                inert={activeDrawer !== "inspector"}
+                inert={
+                  activeDrawer !== "inspector" ||
+                  isPresetCompareReady ||
+                  isPresetTransitioning
+                }
               >
                 <button
                   type="button"
@@ -2493,97 +2782,93 @@ export function ToneChainApp() {
                       inspectorTriggerRef.current?.focus(),
                     );
                   }}
-                  aria-label="페달 상세 닫기"
+                  aria-label="정밀 조절 닫기"
                 >
                   ×
                 </button>
                 {selectedPedal && selectedDefinition ? (
-                  <>
-                    <div
-                      className="inspector-heading"
-                      style={
-                        {
-                          "--pedal-color": selectedDefinition.color,
-                        } as PedalColorStyle
-                      }
-                    >
-                      <span className="inspector-color" />
-                      <div>
-                        <p className="section-kicker">SELECTED PEDAL</p>
-                        <h2 id="pedal-inspector-title">
-                          {selectedDefinition.name}
-                        </h2>
+                  <div
+                    className="parameter-tray-layout"
+                    style={
+                      {
+                        "--pedal-color": selectedDefinition.color,
+                      } as PedalColorStyle
+                    }
+                  >
+                    <section className="parameter-tray-summary">
+                      <div className="inspector-heading">
+                        <span className="inspector-color" />
+                        <div>
+                          <p className="section-kicker">
+                            SELECTED PEDAL · PRECISE EDIT
+                          </p>
+                          <h2 id="pedal-inspector-title">
+                            {selectedDefinition.name} 정밀 조절
+                          </h2>
+                        </div>
                       </div>
-                    </div>
-
-                    <div className="inspector-section">
-                      <h3>어떻게 변해요?</h3>
-                      <p>{selectedDefinition.description}</p>
-                    </div>
-
-                    <div className="inspector-section listen-section">
-                      <h3>
-                        <span aria-hidden="true">◎</span> 이 부분을
-                        들어보세요
-                      </h3>
-                      <p>{selectedDefinition.listenFor}</p>
-                    </div>
-
-                    <div className="inspector-section">
-                      <h3>노브 조절</h3>
-                      <div className="knob-grid">
-                        {selectedDefinition.knobs.map((knob) => {
-                          const controlId = `${selectedPedal.type}-${knob.key}-inspector`;
-                          const value =
-                            selectedPedal.params[knob.key] ??
-                            knob.defaultValue;
-
-                          return (
-                            <div className="inspector-knob" key={knob.key}>
-                              <RotaryKnob
-                                id={controlId}
-                                label={knob.name}
-                                value={value}
-                                min={knob.min}
-                                max={knob.max}
-                                step={knob.step}
-                                unit={knob.unit}
-                                description={knob.description}
-                                onChange={(nextValue) =>
-                                  updatePedalParameter(
-                                    selectedPedal.type,
-                                    knob.key,
-                                    nextValue,
-                                  )
-                                }
-                              />
-                              <p className="knob-help">
-                                {knob.description}
-                              </p>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {selectedPedal.type === "amp" || selectedPedal.type === "cabinet" ? (
-                      <p className="model-note">
-                        Amp와 Cabinet은 특정 회사 제품을 복제한 것이 아니라,
-                        소리 변화를 배우기 위한 간단한 모델이에요.
+                      <p className="parameter-tray-copy">
+                        {selectedDefinition.description}
                       </p>
-                    ) : null}
-                  </>
+                      <p className="parameter-tray-hint">
+                        <strong>
+                          <span aria-hidden="true">◎</span> 들어볼 포인트
+                        </strong>
+                        <span>{selectedDefinition.listenFor}</span>
+                      </p>
+                      {selectedPedal.type === "amp" ||
+                      selectedPedal.type === "cabinet" ? (
+                        <p className="model-note">
+                          브라우저 평가용 모델이며 특정 상품과 동일함을
+                          의미하지 않습니다.
+                        </p>
+                      ) : null}
+                    </section>
+
+                    <div
+                      className="parameter-control-grid"
+                      role="group"
+                      aria-label={`${selectedDefinition.name} 파라미터 정밀 조절`}
+                    >
+                      {selectedDefinition.knobs.map((knob) => {
+                        const value =
+                          selectedPedal.params[knob.key] ??
+                          knob.defaultValue;
+
+                        return (
+                          <PrecisionParameterControl
+                            key={`${selectedPedal.type}:${knob.key}`}
+                            id={`${selectedPedal.type}-${knob.key}-precision`}
+                            label={knob.name}
+                            value={value}
+                            min={knob.min}
+                            max={knob.max}
+                            step={knob.fineStep ?? knob.step}
+                            unit={knob.unit}
+                            description={knob.description}
+                            disabled={
+                              isPresetCompareReady ||
+                              isPresetTransitioning
+                            }
+                            onChange={(nextValue) =>
+                              updatePedalParameter(
+                                selectedPedal.type,
+                                knob.key,
+                                nextValue,
+                              )
+                            }
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
                 ) : (
-                  <div className="inspector-empty">
+                  <div className="inspector-empty parameter-tray-empty">
                     <span aria-hidden="true">?</span>
                     <p className="section-kicker">PEDAL GUIDE</p>
                     <h2 id="pedal-inspector-title">
-                      페달을 고르면 설명이 나와요
+                      페달을 선택해 정밀 조절하세요
                     </h2>
-                    <p>
-                      보드에 페달을 추가한 뒤 클릭해 보세요. 어떤 소리가
-                      바뀌는지 쉬운 말로 알려드릴게요.
-                    </p>
                   </div>
                 )}
               </aside>

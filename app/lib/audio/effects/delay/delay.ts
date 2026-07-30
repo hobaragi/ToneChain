@@ -23,6 +23,7 @@ export const delayDefinition: PedalDefinition = {
       min: 40,
       max: 1000,
       step: 10,
+      fineStep: 1,
       unit: "ms",
       defaultValue: 320,
       description: "원래 소리와 메아리 사이의 시간을 정해요.",
@@ -33,6 +34,7 @@ export const delayDefinition: PedalDefinition = {
       min: 0,
       max: 70,
       step: 1,
+      fineStep: 0.1,
       unit: "%",
       defaultValue: 32,
       description:
@@ -44,6 +46,7 @@ export const delayDefinition: PedalDefinition = {
       min: 0,
       max: 60,
       step: 1,
+      fineStep: 0.1,
       unit: "%",
       defaultValue: 25,
       description: "원래 소리와 메아리를 얼마나 섞을지 정해요.",

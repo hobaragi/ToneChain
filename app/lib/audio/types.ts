@@ -24,6 +24,7 @@ export interface PedalKnobDefinition {
   min: number;
   max: number;
   step: number;
+  fineStep?: number;
   unit: string;
   defaultValue: number;
   description: string;

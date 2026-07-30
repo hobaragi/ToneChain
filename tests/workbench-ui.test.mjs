@@ -224,11 +224,11 @@ test("full-screen drawers preserve focus and exclusive open state", () => {
   );
   assert.match(
     uiSource,
-    /id="pedal-inspector-drawer"[\s\S]*?aria-hidden=\{activeDrawer !== "inspector"\}[\s\S]*?inert=\{activeDrawer !== "inspector"\}/,
+    /id="pedal-inspector-drawer"[\s\S]*?aria-hidden=\{activeDrawer !== "inspector"\}[\s\S]*?inert=\{\s*activeDrawer !== "inspector" \|\|[\s\S]*?isPresetCompareReady \|\|[\s\S]*?isPresetTransitioning\s*\}/,
   );
 });
 
-test("library placement and pedal-name inspection drive the expected drawers", () => {
+test("library placement and pedal selection drive the expected drawers", () => {
   const selectionHandler = sectionBetween(
     uiSource,
     "const selectPedalForPlacement",
@@ -248,16 +248,115 @@ test("library placement and pedal-name inspection drive the expected drawers", (
   );
   assert.match(placeHandler, /setActiveDrawer\(null\)/);
 
+  const trayHandler = sectionBetween(
+    uiSource,
+    "const openParameterTray",
+    "const updatePedalParameter",
+  );
+  assert.match(trayHandler, /setActiveDrawer\("inspector"\)/);
+  assert.match(trayHandler, /\.parameter-number-input/);
+  assert.match(trayHandler, /firstNumberInput\?\.focus\(\)/);
+  assert.match(trayHandler, /firstNumberInput\?\.select\(\)/);
+
   const pedalNameButton = sectionBetween(
     uiSource,
     'className="pedal-card-main"',
     'className="pedal-card-knobs"',
   );
-  assert.match(pedalNameButton, /setActiveDrawer\("inspector"\)/);
+  assert.match(pedalNameButton, /openParameterTray\(/);
   assert.match(pedalNameButton, /aria-expanded=/);
   assert.match(pedalNameButton, /aria-controls="pedal-inspector-drawer"/);
+  assert.match(pedalNameButton, /정밀 조절/);
 });
 
+test("bottom precision tray validates decimal keyboard input and lock state", () => {
+  const precisionControl = sectionBetween(
+    uiSource,
+    "function PrecisionParameterControl",
+    "function getFriendlyAudioError",
+  );
+  assert.match(precisionControl, /useState\(\(\) =>\s*formatParameterDraft/);
+  assert.match(precisionControl, /type="range"/);
+  assert.match(precisionControl, /type="number"/);
+  assert.match(precisionControl, /inputMode="decimal"/);
+  assert.match(precisionControl, /aria-invalid=\{hasError\}/);
+  assert.match(precisionControl, /event\.key === "Enter"/);
+  assert.match(precisionControl, /event\.key === "Escape"/);
+  assert.match(precisionControl, /event\.key === "ArrowUp"/);
+  assert.match(precisionControl, /event\.key === "ArrowDown"/);
+  assert.match(precisionControl, /commitParameterDraft\(/);
+
+  const updateSource = sectionBetween(
+    uiSource,
+    "const updatePedalParameter",
+    "const resetRecommendedChain",
+  );
+  const lockGuardIndex = updateSource.search(
+    /if \(isPresetCompareReady \|\| isPresetTransitioning\)/,
+  );
+  const stateMutationIndex = updateSource.indexOf("setPedals(");
+  assert.ok(lockGuardIndex >= 0);
+  assert.ok(stateMutationIndex > lockGuardIndex);
+  assert.match(updateSource, /presetTransitionBusyRef\.current/);
+  assert.match(updateSource, /knobDefinition\.fineStep \?\? knobDefinition\.step/);
+  assert.match(updateSource, /commitParameterDraft\(/);
+
+  const trayMarkup = sectionBetween(
+    uiSource,
+    'id="pedal-inspector-drawer"',
+    '<footer className="app-footer">',
+  );
+  assert.match(trayMarkup, /parameter-tray overlay-drawer/);
+  assert.match(trayMarkup, /role="region"/);
+  assert.match(trayMarkup, /<PrecisionParameterControl/);
+  assert.match(trayMarkup, /step=\{knob\.fineStep \?\? knob\.step\}/);
+  assert.match(
+    trayMarkup,
+    /disabled=\{\s*isPresetCompareReady \|\|\s*isPresetTransitioning\s*\}/,
+  );
+  assert.match(trayMarkup, /aria-label="정밀 조절 닫기"/);
+});
+
+test("compact desktop layout fixes the header, dock, pedals, and bottom tray", () => {
+  const compactMarker = "/* Compact fixed workbench layout */";
+  const compactIndex = fullscreenCssSource.indexOf(compactMarker);
+  assert.ok(compactIndex >= 0);
+  const compactCss = fullscreenCssSource.slice(compactIndex);
+
+  assert.match(compactCss, /--topbar-height:\s*64px/);
+  assert.match(compactCss, /--pedal-width:\s*136px/);
+  assert.match(compactCss, /--pedal-height:\s*238px/);
+  assert.match(
+    compactCss,
+    /\.app-header\s*\{[\s\S]*?position:\s*fixed/,
+  );
+  assert.match(
+    compactCss,
+    /grid-template-columns:\s*repeat\(6,\s*var\(--pedal-width\)\)/,
+  );
+  assert.match(compactCss, /width:\s*min\(360px,/);
+
+  const fixedSlotCss = sectionBetween(
+    compactCss,
+    ".pedal-slot {",
+    ".empty-slot-button,",
+  );
+  assert.match(fixedSlotCss, /width:\s*var\(--pedal-width\)/);
+  assert.match(fixedSlotCss, /height:\s*var\(--pedal-height\)/);
+  assert.match(fixedSlotCss, /min-height:\s*0/);
+  assert.doesNotMatch(fixedSlotCss, /\bvh\b|\bvw\b|min-height:\s*300px/);
+
+  const trayCss = sectionBetween(
+    compactCss,
+    ".pedal-inspector.overlay-drawer {",
+    ".pedal-inspector.overlay-drawer.is-open",
+  );
+  assert.match(trayCss, /bottom:\s*12px/);
+  assert.match(trayCss, /height:\s*var\(--parameter-tray-height\)/);
+  assert.match(trayCss, /translateY\(calc\(100% \+ 28px\)\)/);
+  assert.match(compactCss, /\.parameter-number-input:focus-visible/);
+  assert.match(compactCss, /\.parameter-number-input:disabled/);
+});
 test("audio dock state classes and viewport board remain explicit", () => {
   assert.match(
     uiSource,

@@ -57,8 +57,10 @@ npm run build
 - 3초 카운트다운 뒤 기타 원음 8초 녹음
 - 녹음한 8초 소리의 반복 재생
 - 한 화면에서 사용하는 6슬롯 페달보드
+- 실제 스톰프박스 비율에 가까운 고정 크기의 컴팩트 페달 카드
 - `Overdrive`, `Distortion`, `Amp`, `Cabinet`, `Delay`, `Reverb` 추가·삭제·순서 변경
-- 페달별 켜기·끄기와 노브 조절
+- 페달별 켜기·끄기와 카드 위 노브 조절
+- 페달 선택 시 올라오는 하단 정밀 조절 트레이와 소수점 숫자 입력
 - 기본 상태에서 같은 재생 위치를 사용하는 `Dry / FX` 비교
 - 별도 버튼으로 진입하는 전체 체인 프리셋 A/B 비교
 - A와 B 사이에서 달라진 장비, 슬롯, 활성 상태와 파라미터 요약
@@ -116,6 +118,7 @@ app/
 ├─ preset-comparison.module.css
 └─ lib/
    ├─ pedalboard-layout.ts
+   ├─ parameter-input.ts
    ├─ preset-comparison.ts
    ├─ preset-transition.ts
    ├─ tonechain-audio.ts
@@ -141,6 +144,7 @@ app/
 - `effect-contract.ts`: 모든 이펙터가 지켜야 하는 공통 모양
 - `registry.ts`: 사이트에서 사용할 기본 이펙터 목록
 - `pedalboard-layout.ts`: 6슬롯 배치와 이동 규칙
+- `parameter-input.ts`: 하단 정밀 입력의 검증, 범위 제한과 소수점 정규화
 - `preset-comparison.ts`: A/B 스냅샷, 차이 계산과 비교 상태
 - `preset-transition.ts`: 비교 그래프 시작·종료 시 안전 음소거
 - `tonechain-audio.ts`: 기존 코드가 새 구조를 계속 사용할 수 있게 이어주는 입구

@@ -153,3 +153,21 @@ test("malformed snapshots reject duplicate pedal types instead of hiding changes
     /After preset contains duplicate delay pedals/,
   );
 });
+test("decimal parameter differences remain exact in A/B snapshots", () => {
+  const before = [pedal("overdrive", 0, true, { drive: 8 })];
+  const after = [pedal("overdrive", 0, true, { drive: 8.9 })];
+  const diff = diffPresetPedals(before, after);
+
+  assert.equal(arePresetPedalsEqual(before, after), false);
+  assert.deepEqual(diff.changedSlots, [0]);
+  assert.deepEqual(diff.changes, [
+    {
+      kind: "parameter",
+      type: "overdrive",
+      slotIndex: 0,
+      parameterKey: "drive",
+      beforeValue: 8,
+      afterValue: 8.9,
+    },
+  ]);
+});
