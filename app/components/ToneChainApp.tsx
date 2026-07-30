@@ -38,6 +38,7 @@ import {
 import {
   commitParameterDraft,
   formatParameterDraft,
+  stepParameterValue,
 } from "../lib/parameter-input";
 import { runPresetGraphTransition } from "../lib/preset-transition";
 import comparisonStyles from "../preset-comparison.module.css";
@@ -155,17 +156,9 @@ function roundKnobValue(
   min: number,
   max: number,
   step: number,
+  anchor = min,
 ) {
-  const safeStep = step > 0 ? step : 1;
-  const stepCount = Math.round((clamp(value, min, max) - min) / safeStep);
-  const precision = Math.max(
-    String(safeStep).split(".")[1]?.length ?? 0,
-    String(min).split(".")[1]?.length ?? 0,
-  );
-
-  return Number(
-    clamp(min + stepCount * safeStep, min, max).toFixed(precision),
-  );
+  return stepParameterValue(value, min, max, step, anchor);
 }
 
 function RotaryKnob({
@@ -216,7 +209,15 @@ function RotaryKnob({
     event.preventDefault();
     event.stopPropagation();
     const travel = (drag.startY - event.clientY) / 150;
-    onChange(roundKnobValue(drag.startValue + travel * valueRange, min, max, step));
+    onChange(
+      roundKnobValue(
+        drag.startValue + travel * valueRange,
+        min,
+        max,
+        step,
+        drag.startValue,
+      ),
+    );
   };
 
   const finishPointerDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -250,7 +251,9 @@ function RotaryKnob({
 
     event.preventDefault();
     event.stopPropagation();
-    onChange(roundKnobValue(nextValue, min, max, step));
+    const anchor =
+      event.key === "Home" ? min : event.key === "End" ? max : value;
+    onChange(roundKnobValue(nextValue, min, max, step, anchor));
   };
 
   return (

@@ -43,6 +43,37 @@ export function formatParameterDraft(value: number, step: number): string {
   return value.toFixed(decimalPlaces(step));
 }
 
+export function stepParameterValue(
+  target: number,
+  min: number,
+  max: number,
+  step: number,
+  anchor = min,
+): number {
+  const safeStep = Number.isFinite(step) && step > 0 ? step : 1;
+  const safeAnchor = Number.isFinite(anchor)
+    ? Math.min(Math.max(anchor, min), max)
+    : min;
+  const clampedTarget = Math.min(Math.max(target, min), max);
+
+  if (clampedTarget === min || clampedTarget === max) {
+    return clampedTarget;
+  }
+
+  const stepCount = Math.round((clampedTarget - safeAnchor) / safeStep);
+  const precision = Math.max(
+    parameterPrecision(min, max, safeStep),
+    decimalPlaces(safeAnchor),
+  );
+
+  return Number(
+    Math.min(
+      Math.max(safeAnchor + stepCount * safeStep, min),
+      max,
+    ).toFixed(precision),
+  );
+}
+
 export function commitParameterDraft(
   draft: string,
   current: number,

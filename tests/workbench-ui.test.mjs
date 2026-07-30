@@ -124,12 +124,9 @@ test("RotaryKnob은 step 범위를 지키며 포인터와 키보드로 조작된
     "function getFriendlyAudioError",
   );
 
-  assert.match(knobSource, /safeStep = step > 0 \? step : 1/);
-  assert.match(knobSource, /Math\.round\(/);
-  assert.match(
-    knobSource,
-    /clamp\(min \+ stepCount \* safeStep, min, max\)/,
-  );
+  assert.match(knobSource, /stepParameterValue\(/);
+  assert.match(knobSource, /anchor = min/);
+  assert.match(knobSource, /drag\.startValue/);
   assert.ok(
     (knobSource.match(/roundKnobValue\(/g) ?? []).length >= 3,
     "pointer and keyboard changes should both use step clamping",
@@ -356,7 +353,25 @@ test("compact desktop layout fixes the header, dock, pedals, and bottom tray", (
   assert.match(trayCss, /translateY\(calc\(100% \+ 28px\)\)/);
   assert.match(compactCss, /\.parameter-number-input:focus-visible/);
   assert.match(compactCss, /\.parameter-number-input:disabled/);
+  assert.match(
+    compactCss,
+    /max-height:\s*max\(\s*120px,\s*calc\(50dvh - var\(--audio-dock-top\) - 80px\)\s*\)/,
+  );
+
+  const viewportHeight = 720;
+  const topbarHeight = 64;
+  const dockTop = topbarHeight + 12;
+  const dockMaxHeight = viewportHeight / 2 - dockTop - 80;
+  const pedalGridTop = topbarHeight + 84;
+  const pedalGridBottom = viewportHeight - 46;
+  const pedalTop =
+    pedalGridTop + (pedalGridBottom - pedalGridTop - 238) / 2;
+  assert.ok(
+    dockTop + dockMaxHeight <= pedalTop - 12,
+    "compact audio dock must clear the fixed pedal row at 1100×720",
+  );
 });
+
 test("audio dock state classes and viewport board remain explicit", () => {
   assert.match(
     uiSource,

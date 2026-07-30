@@ -1048,3 +1048,109 @@ body {
     padding: 7px;
   }
 }
+
+/* Short-viewport dock collision guard */
+@media (max-width: 1240px) and (min-width: 1100px) and (max-height: 760px) {
+  .audio-dock,
+  .desktop-experience:has(.error-banner) .audio-dock {
+    max-height: max(
+      120px,
+      calc(50dvh - var(--audio-dock-top) - 80px)
+    );
+    padding: 8px;
+  }
+
+  .recording-panel > .panel-heading,
+  .transport-topline {
+    margin-bottom: 5px;
+    padding-bottom: 5px;
+  }
+
+  .recording-panel > .panel-heading .section-kicker,
+  .transport-topline .section-kicker,
+  .input-workbench .field-help,
+  .input-workbench .meter-scale,
+  .record-controls > p {
+    display: none;
+  }
+
+  .device-controls,
+  .level-meter-group {
+    gap: 4px;
+  }
+
+  .device-select {
+    height: 30px;
+  }
+
+  .level-meter {
+    height: 9px;
+  }
+
+  .level-feedback {
+    min-height: 0;
+    max-height: 2.5em;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1.25;
+  }
+
+  .record-button {
+    min-height: 34px;
+  }
+
+  .countdown-display,
+  .record-progress {
+    min-height: 48px;
+  }
+
+  .transport-main {
+    grid-template-columns: auto minmax(72px, 1fr) minmax(116px, 132px);
+    gap: 6px;
+  }
+
+  .transport-controls {
+    gap: 4px;
+  }
+
+  .transport-controls button {
+    min-width: 32px;
+    min-height: 32px;
+    padding-inline: 8px;
+  }
+
+  .timeline {
+    gap: 4px;
+  }
+
+  .timeline-heading,
+  .loop-toggle {
+    font-size: 9px;
+  }
+
+  .comparison-control {
+    grid-column: auto;
+    gap: 3px;
+  }
+
+  .comparison-control .control-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .comparison-toggle button {
+    min-width: 0;
+    min-height: 32px;
+    padding-inline: 4px;
+  }
+
+  .dock-settings summary {
+    padding: 5px 0 2px;
+  }
+}

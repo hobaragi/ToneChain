@@ -5,6 +5,7 @@ import { cabinetDefinition } from "../app/lib/audio/effects/cabinet/cabinet.ts";
 import {
   commitParameterDraft,
   formatParameterDraft,
+  stepParameterValue,
 } from "../app/lib/parameter-input.ts";
 
 test("0.1 단위의 유효한 소수 입력을 그대로 보존한다", () => {
@@ -78,4 +79,11 @@ test("Cabinet highCut은 coarse step을 유지하고 10Hz 단위로 정밀 입�
       value: 6550,
     },
   );
+});
+
+test("카드의 coarse 노브는 정밀 입력의 소수 오프셋을 대칭으로 보존한다", () => {
+  assert.equal(stepParameterValue(9.9, 0, 100, 1, 8.9), 9.9);
+  assert.equal(stepParameterValue(7.9, 0, 100, 1, 8.9), 7.9);
+  assert.equal(stepParameterValue(100.9, 0, 100, 1, 99.9), 100);
+  assert.equal(stepParameterValue(-0.1, 0, 100, 1, 0.9), 0);
 });
