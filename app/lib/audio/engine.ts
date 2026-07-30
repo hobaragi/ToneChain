@@ -16,6 +16,7 @@ import type {
   PedalType,
   PresetCompareSide,
 } from "./types.ts";
+import { encodePcm16Wav } from "./wav-export.ts";
 
 interface ChainGraph {
   input: GainNode;
@@ -371,6 +372,14 @@ export class ToneChainAudioEngine {
 
   getDuration(): number {
     return this.buffer?.duration ?? 0;
+  }
+
+  exportRecordingWav(): Blob {
+    if (!this.buffer) {
+      throw new Error("먼저 기타 소리를 녹음해주세요.");
+    }
+
+    return encodePcm16Wav(this.buffer);
   }
 
   getIsPlaying(): boolean {

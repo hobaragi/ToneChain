@@ -32,6 +32,12 @@ export {
 
 export { calculateSamplePeakDb } from "./audio/audio-utils.ts";
 
+export type { PcmAudioBuffer } from "./audio/wav-export.ts";
+export {
+  createRecordingWavFilename,
+  encodePcm16Wav,
+} from "./audio/wav-export.ts";
+
 export type { DelayAudioParameters } from "./audio/effects/delay/delay.ts";
 export {
   DELAY_FEEDBACK_MAX,
