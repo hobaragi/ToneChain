@@ -10,6 +10,8 @@ export type EffectCategory = "drive" | "amp" | "cabinet" | "delay" | "reverb";
 
 export type CompareMode = "dry" | "fx";
 
+export type PresetCompareSide = "a" | "b";
+
 export interface PedalState {
   type: PedalType;
   enabled: boolean;

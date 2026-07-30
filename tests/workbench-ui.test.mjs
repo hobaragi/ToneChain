@@ -67,6 +67,7 @@ test("보관함 버튼 className에는 허용한 상태 클래스만 이어 붙�
     /draggingType === type \? " is-dragging" : ""/,
   );
 });
+
 test("화면의 6칸 슬롯이 빈 자리 배치와 드롭 이동·교환에 연결된다", () => {
   const slotDropHandler = sectionBetween(
     uiSource,
@@ -170,16 +171,40 @@ test("카드의 모든 노브는 장식이 아닌 실제 RotaryKnob으로 렌더
 test("full-screen drawers preserve focus and exclusive open state", () => {
   assert.match(
     uiSource,
-    /type ActiveDrawer = "library" \| "inspector" \| null/,
+    /type ActiveDrawer = "library" \| "inspector" \| "presetCompare" \| null/,
   );
-  assert.match(uiSource, /const \[activeDrawer, setActiveDrawer\] = useState<ActiveDrawer>/);
-  assert.match(uiSource, /libraryToggleRef = useRef<HTMLButtonElement \| null>/);
-  assert.match(uiSource, /inspectorTriggerRef = useRef<HTMLButtonElement \| null>/);
+  assert.match(
+    uiSource,
+    /const \[activeDrawer, setActiveDrawer\] = useState<ActiveDrawer>/,
+  );
+  assert.match(
+    uiSource,
+    /libraryToggleRef = useRef<HTMLButtonElement \| null>/,
+  );
+  assert.match(
+    uiSource,
+    /inspectorTriggerRef = useRef<HTMLButtonElement \| null>/,
+  );
+  assert.match(
+    uiSource,
+    /presetCompareTriggerRef = useRef<HTMLButtonElement \| null>/,
+  );
   assert.match(uiSource, /event\.key !== "Escape"/);
-  assert.match(uiSource, /window\.addEventListener\("keydown", handleDrawerEscape\)/);
-  assert.match(uiSource, /window\.removeEventListener\("keydown", handleDrawerEscape\)/);
+  assert.match(
+    uiSource,
+    /window\.addEventListener\("keydown", handleDrawerEscape\)/,
+  );
+  assert.match(
+    uiSource,
+    /window\.removeEventListener\("keydown", handleDrawerEscape\)/,
+  );
   assert.match(uiSource, /libraryToggleRef\.current\?\.focus\(\)/);
   assert.match(uiSource, /inspectorTriggerRef\.current\?\.focus\(\)/);
+  assert.match(uiSource, /presetCompareTriggerRef\.current\?\.focus\(\)/);
+  assert.match(
+    uiSource,
+    /if \(closingDrawer === "library"\)[\s\S]*?else if \(closingDrawer === "inspector"\)[\s\S]*?presetCompareTriggerRef\.current\?\.focus\(\)/,
+  );
 
   const libraryToggle = sectionBetween(
     uiSource,
@@ -195,6 +220,10 @@ test("full-screen drawers preserve focus and exclusive open state", () => {
   );
   assert.match(
     uiSource,
+    /id="preset-compare-drawer"[\s\S]*?aria-hidden=\{activeDrawer !== "presetCompare"\}[\s\S]*?inert=\{activeDrawer !== "presetCompare"\}/,
+  );
+  assert.match(
+    uiSource,
     /id="pedal-inspector-drawer"[\s\S]*?aria-hidden=\{activeDrawer !== "inspector"\}[\s\S]*?inert=\{activeDrawer !== "inspector"\}/,
   );
 });
@@ -207,7 +236,10 @@ test("library placement and pedal-name inspection drive the expected drawers", (
   );
   assert.match(selectionHandler, /setActiveDrawer\(null\)/);
   assert.match(selectionHandler, /requestAnimationFrame/);
-  assert.match(selectionHandler, /querySelector<HTMLButtonElement>\("\.empty-slot-button"\)/);
+  assert.match(
+    selectionHandler,
+    /querySelector<HTMLButtonElement>\("\.empty-slot-button"\)/,
+  );
 
   const placeHandler = sectionBetween(
     uiSource,

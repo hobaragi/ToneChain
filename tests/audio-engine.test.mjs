@@ -20,6 +20,7 @@ class FakeAudioParam {
   constructor(value = 1) {
     this.value = value;
     this.targets = [];
+    this.linearRamps = [];
   }
 
   cancelScheduledValues() {}
@@ -32,7 +33,8 @@ class FakeAudioParam {
     this.value = value;
   }
 
-  linearRampToValueAtTime(value) {
+  linearRampToValueAtTime(value, endTime) {
+    this.linearRamps.push({ value, endTime });
     this.value = value;
   }
 }
@@ -117,6 +119,7 @@ class FakeAudioContext {
     this.destination = new FakeNode();
     this.sourceStarts = 0;
     this.sourceStops = 0;
+    this.createdAnalysers = [];
     this.createdDelays = [];
     this.createdGains = [];
     this.createdWaveShapers = [];
@@ -131,7 +134,9 @@ class FakeAudioContext {
   }
 
   createAnalyser() {
-    return new FakeAnalyser(FakeAudioContext.analyserSamples);
+    const analyser = new FakeAnalyser(FakeAudioContext.analyserSamples);
+    this.createdAnalysers.push(analyser);
+    return analyser;
   }
 
   createDynamicsCompressor() {
@@ -264,6 +269,7 @@ test("Play 반복 호출은 BufferSource를 겹쳐 만들지 않는다", async (
   await engine.loadRecording(new Blob(["take"]));
   const context = FakeAudioContext.instances.at(-1);
 
+  assert.equal(engine.getIsPresetComparisonActive(), false);
   await engine.play();
   await engine.play();
   await engine.play();
@@ -273,6 +279,226 @@ test("Play 반복 호출은 BufferSource를 겹쳐 만들지 않는다", async (
   await engine.play();
   assert.equal(context.sourceStarts, 2);
   await engine.dispose();
+});
+
+test("프리셋 비교는 하나의 재생 소스를 A/B 두 체인에 동시에 연결한다", async () => {
+  installAudioMocks();
+  const engine = new ToneChainAudioEngine();
+  engine.setPedals([
+    createDefaultPedal("overdrive"),
+    createDefaultPedal("amp"),
+  ]);
+  await engine.loadRecording(new Blob(["take"]));
+  await engine.play();
+
+  const context = FakeAudioContext.instances.at(-1);
+  const source = engine.source;
+  const sourceStarts = context.sourceStarts;
+  const before = [
+    createDefaultPedal("overdrive"),
+    createDefaultPedal("amp"),
+    createDefaultPedal("delay"),
+  ];
+  const after = [
+    createDefaultPedal("distortion"),
+    createDefaultPedal("cabinet"),
+    createDefaultPedal("reverb"),
+  ];
+
+  engine.startPresetComparison(before, after, "a");
+
+  assert.equal(engine.getIsPresetComparisonActive(), true);
+  assert.equal(context.sourceStarts, sourceStarts);
+  assert.equal(engine.source, source);
+  assert.deepEqual(engine.presetComparison.a.chain.types, [
+    "overdrive",
+    "amp",
+    "delay",
+  ]);
+  assert.deepEqual(engine.presetComparison.b.chain.types, [
+    "distortion",
+    "cabinet",
+    "reverb",
+  ]);
+  assert.equal(engine.presetComparison.a.selectGain.gain.value, 1);
+  assert.equal(engine.presetComparison.b.selectGain.gain.value, 0);
+  assert.ok(source.connections.includes(engine.dryInput));
+  assert.ok(source.connections.includes(engine.fxInput));
+  assert.ok(
+    canReachNode(engine.fxInput, engine.presetComparison.a.chain.input),
+  );
+  assert.ok(
+    canReachNode(engine.fxInput, engine.presetComparison.b.chain.input),
+  );
+
+  await engine.dispose();
+});
+
+test("프리셋 side 전환은 source와 체인을 유지하고 40ms 상보 gain만 바꾼다", async () => {
+  installAudioMocks();
+  const engine = new ToneChainAudioEngine();
+  await engine.loadRecording(new Blob(["take"]));
+  engine.startPresetComparison(
+    [createDefaultPedal("overdrive"), createDefaultPedal("amp")],
+    [createDefaultPedal("distortion"), createDefaultPedal("cabinet")],
+    "a",
+  );
+  await engine.play();
+
+  const context = FakeAudioContext.instances.at(-1);
+  const sourceStarts = context.sourceStarts;
+  const comparison = engine.presetComparison;
+  const source = engine.source;
+
+  engine.setPresetCompareSide("b");
+
+  assert.equal(context.sourceStarts, sourceStarts);
+  assert.equal(engine.source, source);
+  assert.equal(engine.presetComparison, comparison);
+  assert.equal(comparison.a.selectGain.gain.value, 0);
+  assert.equal(comparison.b.selectGain.gain.value, 1);
+  assert.deepEqual(comparison.a.selectGain.gain.linearRamps.at(-1), {
+    value: 0,
+    endTime: context.currentTime + 0.04,
+  });
+  assert.deepEqual(comparison.b.selectGain.gain.linearRamps.at(-1), {
+    value: 1,
+    endTime: context.currentTime + 0.04,
+  });
+
+  engine.setPresetCompareSide("a");
+  assert.equal(context.sourceStarts, sourceStarts);
+  assert.equal(comparison.a.selectGain.gain.value, 1);
+  assert.equal(comparison.b.selectGain.gain.value, 0);
+  await engine.dispose();
+});
+
+test("프리셋 A/B rolling 음량은 같은 Dry를 기준으로 독립 보정된다", async () => {
+  installAudioMocks();
+  const engine = new ToneChainAudioEngine();
+  await engine.loadRecording(new Blob(["take"]));
+  engine.startPresetComparison(
+    [createDefaultPedal("overdrive")],
+    [createDefaultPedal("distortion")],
+    "a",
+  );
+  await engine.play();
+
+  engine.dryAnalyser.samples = Array(1024).fill(0.1);
+  engine.presetComparison.a.analyser.samples = Array(1024).fill(1);
+  engine.presetComparison.b.analyser.samples = Array(1024).fill(0.01);
+  engine.presetComparison.a.matchGain.gain.targets = [];
+  engine.presetComparison.b.matchGain.gain.targets = [];
+  engine.updateAutoMatch();
+
+  const aTarget =
+    engine.presetComparison.a.matchGain.gain.targets.at(-1);
+  const bTarget =
+    engine.presetComparison.b.matchGain.gain.targets.at(-1);
+  assert.ok(Math.abs(aTarget - 0.1) < 0.001);
+  assert.ok(Math.abs(bTarget - 10 ** (6 / 20)) < 0.001);
+  assert.notEqual(aTarget, bTarget);
+  await engine.dispose();
+});
+
+test("프리셋 비교 seek는 양쪽 처리 상태를 함께 새로 만들고 source는 한 번만 재시작한다", async () => {
+  installAudioMocks();
+  const engine = new ToneChainAudioEngine();
+  await engine.loadRecording(new Blob(["take"]));
+  engine.startPresetComparison(
+    [createDefaultPedal("delay")],
+    [createDefaultPedal("reverb")],
+    "b",
+  );
+  await engine.play();
+
+  const context = FakeAudioContext.instances.at(-1);
+  const previous = engine.presetComparison;
+  const sourceStarts = context.sourceStarts;
+  engine.seek(3);
+
+  assert.equal(context.sourceStarts, sourceStarts + 1);
+  assert.notEqual(engine.presetComparison, previous);
+  assert.equal(previous.a.selectGain.connections.length, 0);
+  assert.equal(previous.b.selectGain.connections.length, 0);
+  assert.equal(engine.presetComparison.a.selectGain.gain.value, 0);
+  assert.equal(engine.presetComparison.b.selectGain.gain.value, 1);
+  assert.ok(
+    canReachNode(
+      engine.fxInput,
+      engine.presetComparison.a.chain.input,
+    ),
+  );
+  assert.ok(
+    canReachNode(
+      engine.fxInput,
+      engine.presetComparison.b.chain.input,
+    ),
+  );
+  await engine.dispose();
+});
+
+test("프리셋 비교 종료는 A/B graph를 정리하고 일반 체인을 복원한다", async () => {
+  installAudioMocks();
+  const engine = new ToneChainAudioEngine();
+  await engine.loadRecording(new Blob(["take"]));
+  const normalPedals = [
+    createDefaultPedal("amp"),
+    createDefaultPedal("cabinet"),
+  ];
+  engine.startPresetComparison(
+    [createDefaultPedal("overdrive"), createDefaultPedal("delay")],
+    [createDefaultPedal("distortion"), createDefaultPedal("reverb")],
+    "a",
+  );
+  await engine.play();
+
+  const context = FakeAudioContext.instances.at(-1);
+  const sourceStarts = context.sourceStarts;
+  const comparison = engine.presetComparison;
+  engine.stopPresetComparison(normalPedals);
+
+  assert.equal(engine.getIsPresetComparisonActive(), false);
+  assert.equal(context.sourceStarts, sourceStarts);
+  assert.deepEqual(engine.currentChain.types, ["amp", "cabinet"]);
+  assert.equal(comparison.a.selectGain.connections.length, 0);
+  assert.equal(comparison.b.selectGain.connections.length, 0);
+  assert.equal(
+    engine.fxInput.connections.includes(comparison.a.chain.input),
+    false,
+  );
+  assert.equal(
+    engine.fxInput.connections.includes(comparison.b.chain.input),
+    false,
+  );
+  assert.ok(engine.fxInput.connections.includes(engine.currentChain.input));
+
+  engine.setPedals([
+    createDefaultPedal("cabinet"),
+    createDefaultPedal("amp"),
+  ]);
+  assert.deepEqual(engine.currentChain.types, ["cabinet", "amp"]);
+  await engine.dispose();
+});
+
+test("dispose는 활성 프리셋 비교 graph와 context를 함께 정리한다", async () => {
+  installAudioMocks();
+  const engine = new ToneChainAudioEngine();
+  await engine.loadRecording(new Blob(["take"]));
+  engine.startPresetComparison(
+    [createDefaultPedal("delay")],
+    [createDefaultPedal("reverb")],
+    "a",
+  );
+  const context = FakeAudioContext.instances.at(-1);
+  const comparison = engine.presetComparison;
+
+  await engine.dispose();
+
+  assert.equal(engine.getIsPresetComparisonActive(), false);
+  assert.equal(comparison.a.selectGain.connections.length, 0);
+  assert.equal(comparison.b.selectGain.connections.length, 0);
+  assert.equal(context.closed, true);
 });
 
 test("6개 권장 체인을 20회 재배치해도 실제 오디오 순서가 같다", async () => {
@@ -363,6 +589,7 @@ test("Delay와 Reverb 피드백은 생성 순간부터 안전하고 출력은 -1
   assert.ok(Math.min(...limiterCurve) >= -ceiling - 1e-6);
   await engine.dispose();
 });
+
 test("노브 변경은 기존 자동 음량 보정을 0 dB로 풀지 않는다", async () => {
   installAudioMocks();
   const engine = new ToneChainAudioEngine();
@@ -376,7 +603,10 @@ test("노브 변경은 기존 자동 음량 보정을 0 dB로 풀지 않는다",
   engine.setPedals([delay]);
 
   assert.equal(engine.fxMatchGain.gain.value, 0.25);
-  assert.doesNotMatch(engine.fxMatchGain.gain.targets.join(","), /(^|,)1(,|$)/);
+  assert.doesNotMatch(
+    engine.fxMatchGain.gain.targets.join(","),
+    /(^|,)1(,|$)/,
+  );
   await engine.dispose();
 });
 
@@ -469,7 +699,10 @@ test("every registered effect factory creates one disposable module", () => {
 
   for (const type of PEDAL_TYPES) {
     const context = new FakeAudioContext();
-    const effectModule = createPedalModule(context, createDefaultPedal(type));
+    const effectModule = createPedalModule(
+      context,
+      createDefaultPedal(type),
+    );
     assert.ok(effectModule.input, `${type} input`);
     assert.ok(effectModule.output, `${type} output`);
     assert.equal(typeof effectModule.update, "function");
@@ -489,7 +722,10 @@ test("effect files are separated and the public facade contains no DSP", () => {
   ];
 
   for (const file of effectFiles) {
-    assert.ok(existsSync(new URL(file, import.meta.url)), `${file} should exist`);
+    assert.ok(
+      existsSync(new URL(file, import.meta.url)),
+      `${file} should exist`,
+    );
   }
 
   const facadeSource = readFileSync(

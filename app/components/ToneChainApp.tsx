@@ -12,6 +12,7 @@ import {
 } from "react";
 import {
   type PedalType,
+  type PresetCompareSide,
   EFFECT_CATEGORY_DEFINITIONS,
   PEDAL_DEFINITIONS,
   PEDAL_TYPES,
@@ -28,14 +29,28 @@ import {
   removePedalFromLayout,
   type SlottedPedal,
 } from "../lib/pedalboard-layout";
+import {
+  arePresetPedalsEqual,
+  clonePresetPedals,
+  diffPresetPedals,
+  type PresetComparisonChange,
+} from "../lib/preset-comparison";
+import { runPresetGraphTransition } from "../lib/preset-transition";
+import comparisonStyles from "../preset-comparison.module.css";
 
 type InputStatus = "idle" | "opening" | "ready" | "switching";
 type CaptureStatus = "idle" | "countdown" | "recording" | "complete";
 type CompareMode = "dry" | "fx";
-type ActiveDrawer = "library" | "inspector" | null;
+type ActiveDrawer = "library" | "inspector" | "presetCompare" | null;
 type DragPayload = {
   source: "library" | "board";
   type: PedalType;
+};
+
+type PresetComparisonEntry = {
+  pedals: SlottedPedal[];
+  compareMode: CompareMode;
+  autoMatch: boolean;
 };
 
 type PedalColorStyle = CSSProperties & {
@@ -81,6 +96,47 @@ function formatKnobValue(value: number, unit: string) {
   }
 
   return unit ? `${shownValue} ${unit}` : String(shownValue);
+}
+
+function describePresetChange(change: PresetComparisonChange) {
+  const definition = PEDAL_DEFINITIONS[change.type];
+  const slot = (slotIndex: number) => `${slotIndex + 1}번 슬롯`;
+
+  switch (change.kind) {
+    case "added":
+      return `${definition.name} 추가 · ${slot(change.slotIndex)}`;
+    case "removed":
+      return `${definition.name} 제거 · ${slot(change.slotIndex)}`;
+    case "moved":
+      return `${definition.name} 이동 · ${slot(change.fromSlotIndex)} → ${slot(change.toSlotIndex)}`;
+    case "bypass":
+      return `${definition.name} · ${change.beforeEnabled ? "켜짐" : "바이패스"} → ${change.afterEnabled ? "켜짐" : "바이패스"}`;
+    case "parameter": {
+      const knob = definition.knobs.find(
+        (candidate) => candidate.key === change.parameterKey,
+      );
+      const label = knob?.name ?? change.parameterKey;
+      const unit = knob?.unit ?? "";
+      const before =
+        change.beforeValue === undefined
+          ? "없음"
+          : formatKnobValue(change.beforeValue, unit);
+      const after =
+        change.afterValue === undefined
+          ? "없음"
+          : formatKnobValue(change.afterValue, unit);
+      return `${definition.name} ${label} · ${before} → ${after}`;
+    }
+  }
+}
+
+function snapshotSummary(snapshot: readonly SlottedPedal[] | null) {
+  if (!snapshot) {
+    return "아직 저장하지 않음";
+  }
+
+  const enabledCount = snapshot.filter((pedal) => pedal.enabled).length;
+  return `${snapshot.length}개 장비 · ${enabledCount}개 활성`;
 }
 
 function roundKnobValue(
@@ -325,6 +381,9 @@ export function ToneChainApp() {
   const dragPayloadRef = useRef<DragPayload | null>(null);
   const libraryToggleRef = useRef<HTMLButtonElement | null>(null);
   const inspectorTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const presetCompareTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const presetCompareEntryRef = useRef<PresetComparisonEntry | null>(null);
+  const presetTransitionBusyRef = useRef(false);
   const pedalboardRef = useRef<HTMLOListElement | null>(null);
 
   const [inputStatus, setInputStatus] = useState<InputStatus>("idle");
@@ -367,6 +426,30 @@ export function ToneChainApp() {
   );
 
   const [activeDrawer, setActiveDrawer] = useState<ActiveDrawer>(null);
+  const [isPresetCompareMode, setIsPresetCompareMode] = useState(false);
+  const [presetCompareReady, setPresetCompareReady] = useState(false);
+  const [presetBefore, setPresetBefore] =
+    useState<SlottedPedal[] | null>(null);
+  const [presetAfter, setPresetAfter] =
+    useState<SlottedPedal[] | null>(null);
+  const [presetCompareSide, setPresetCompareSideState] =
+    useState<PresetCompareSide>("a");
+  const [presetCompareStatus, setPresetCompareStatus] = useState(
+    "현재 체인을 A로 저장해 비교를 시작하세요.",
+  );
+  const [isPresetTransitioning, setIsPresetTransitioning] = useState(false);
+
+  const isPresetCompareReady =
+    isPresetCompareMode &&
+    presetCompareReady &&
+    presetBefore !== null &&
+    presetAfter !== null;
+  const presetDiff =
+    presetBefore && presetAfter
+      ? diffPresetPedals(presetBefore, presetAfter)
+      : null;
+  const isCurrentBoardDifferentFromBefore =
+    presetBefore !== null && !arePresetPedalsEqual(presetBefore, pedals);
 
   const ensureRecorder = useCallback(() => {
     if (!recorderRef.current) {
@@ -383,6 +466,34 @@ export function ToneChainApp() {
 
     return engineRef.current;
   }, []);
+
+  const runSafePresetTransition = async (
+    pendingStatus: string,
+    failureStatus: string,
+    operation: (engine: ToneChainAudioEngine) => void | Promise<void>,
+  ) => {
+    if (presetTransitionBusyRef.current) {
+      return false;
+    }
+
+    presetTransitionBusyRef.current = true;
+    setIsPresetTransitioning(true);
+    setPresetCompareStatus(pendingStatus);
+
+    try {
+      const engine = ensureEngine();
+      await runPresetGraphTransition(engine, masterDb, () =>
+        operation(engine),
+      );
+      return true;
+    } catch {
+      setPresetCompareStatus(failureStatus);
+      return false;
+    } finally {
+      presetTransitionBusyRef.current = false;
+      setIsPresetTransitioning(false);
+    }
+  };
 
   useEffect(() => {
     const cleanUpAudio = () => {
@@ -421,8 +532,10 @@ export function ToneChainApp() {
       window.requestAnimationFrame(() => {
         if (closingDrawer === "library") {
           libraryToggleRef.current?.focus();
-        } else {
+        } else if (closingDrawer === "inspector") {
           inspectorTriggerRef.current?.focus();
+        } else {
+          presetCompareTriggerRef.current?.focus();
         }
       });
     };
@@ -476,7 +589,6 @@ export function ToneChainApp() {
   useEffect(() => {
     engineRef.current?.setLoop(loopEnabled);
   }, [loopEnabled]);
-
 
   useEffect(() => {
     if (!isPlaying) {
@@ -662,7 +774,11 @@ export function ToneChainApp() {
   };
 
   const handleRerecord = async () => {
-    if (inputStatus === "opening") {
+    if (
+      inputStatus === "opening" ||
+      isPresetCompareMode ||
+      isPresetTransitioning
+    ) {
       return;
     }
 
@@ -690,7 +806,12 @@ export function ToneChainApp() {
 
   const handlePlayPause = async () => {
     const engine = engineRef.current;
-    if (!engine || !hasRecording || inputStatus !== "idle") {
+    if (
+      !engine ||
+      !hasRecording ||
+      inputStatus !== "idle" ||
+      isPresetTransitioning
+    ) {
       return;
     }
 
@@ -724,12 +845,20 @@ export function ToneChainApp() {
   };
 
   const handleRestart = () => {
+    if (isPresetTransitioning) {
+      return;
+    }
+
     engineRef.current?.stop();
     setIsPlaying(false);
     setPlaybackPosition(0);
   };
 
   const handleSeek = (seconds: number) => {
+    if (isPresetTransitioning) {
+      return;
+    }
+
     const safePosition = clamp(seconds, 0, recordingDuration);
     engineRef.current?.seek(safePosition);
     setPlaybackPosition(safePosition);
@@ -737,7 +866,231 @@ export function ToneChainApp() {
   };
 
   const chooseCompareMode = (mode: CompareMode) => {
+    if (isPresetCompareMode) {
+      return;
+    }
+
     setCompareMode(mode);
+  };
+
+  const choosePresetCompareSide = (side: PresetCompareSide) => {
+    if (
+      isPresetTransitioning ||
+      !isPresetCompareReady ||
+      !presetBefore ||
+      !presetAfter
+    ) {
+      return;
+    }
+
+    engineRef.current?.setPresetCompareSide(side);
+    setPresetCompareSideState(side);
+    setPedals(
+      clonePresetPedals(side === "a" ? presetBefore : presetAfter),
+    );
+    setSelectedPedalType(null);
+    setPresetCompareStatus(
+      side === "a" ? "A · Before를 듣고 있어요." : "B · After를 듣고 있어요.",
+    );
+  };
+
+  const enterPresetComparison = async () => {
+    if (!hasRecording || presetTransitionBusyRef.current) {
+      return;
+    }
+
+    if (isPresetCompareMode) {
+      setActiveDrawer((currentDrawer) =>
+        currentDrawer === "presetCompare" ? null : "presetCompare",
+      );
+      return;
+    }
+
+    presetCompareEntryRef.current = {
+      pedals: clonePresetPedals(pedals),
+      compareMode,
+      autoMatch,
+    };
+    setIsPresetCompareMode(true);
+    setPresetCompareReady(false);
+    setActiveDrawer("presetCompare");
+    setPendingPedalType(null);
+    setSelectedPedalType(null);
+    setCompareMode("fx");
+    setAutoMatch(true);
+
+    const engine = engineRef.current;
+    engine?.setCompare("fx");
+    engine?.setAutoMatch(true);
+
+    if (
+      presetBefore &&
+      presetAfter &&
+      !arePresetPedalsEqual(presetBefore, presetAfter)
+    ) {
+      const transitioned = await runSafePresetTransition(
+        "저장된 A/B 체인을 안전하게 준비하고 있어요…",
+        "저장된 비교를 열지 못했어요. A와 B를 다시 저장해 주세요.",
+        (transitionEngine) => {
+          transitionEngine.startPresetComparison(
+            pedalsInSignalOrder(presetBefore),
+            pedalsInSignalOrder(presetAfter),
+            presetCompareSide,
+          );
+        },
+      );
+
+      if (!transitioned) {
+        return;
+      }
+
+      setPedals(
+        clonePresetPedals(
+          presetCompareSide === "a" ? presetBefore : presetAfter,
+        ),
+      );
+      setPresetCompareReady(true);
+      setPresetCompareStatus("저장해 둔 A/B 체인 비교를 다시 열었어요.");
+      return;
+    }
+
+    setPresetCompareStatus(
+      presetBefore
+        ? "A가 저장되어 있어요. 보드를 바꾼 뒤 B로 저장하세요."
+        : "현재 체인을 A로 저장해 비교를 시작하세요.",
+    );
+  };
+
+  const capturePresetBefore = () => {
+    if (presetTransitionBusyRef.current) {
+      return;
+    }
+
+    const nextBefore = clonePresetPedals(pedals);
+    setPresetBefore(nextBefore);
+    setPresetAfter(null);
+    setPresetCompareReady(false);
+    setPresetCompareSideState("a");
+    setPresetCompareStatus(
+      "A · Before를 저장했어요. 보드를 원하는 대로 바꾼 뒤 B를 저장하세요.",
+    );
+  };
+
+  const capturePresetAfter = async () => {
+    if (presetTransitionBusyRef.current) {
+      return;
+    }
+
+    if (!presetBefore) {
+      setPresetCompareStatus("먼저 현재 체인을 A로 저장하세요.");
+      return;
+    }
+
+    const nextAfter = clonePresetPedals(pedals);
+    if (arePresetPedalsEqual(presetBefore, nextAfter)) {
+      setPresetCompareStatus(
+        "A와 B가 같아요. 장비, 순서, 바이패스 또는 노브를 바꿔 주세요.",
+      );
+      return;
+    }
+
+    const transitioned = await runSafePresetTransition(
+      "출력을 낮추고 A/B 체인을 안전하게 준비하고 있어요…",
+      "A/B 비교를 준비하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+      (engine) => {
+        engine.setCompare("fx");
+        engine.setAutoMatch(true);
+        engine.startPresetComparison(
+          pedalsInSignalOrder(presetBefore),
+          pedalsInSignalOrder(nextAfter),
+          "a",
+        );
+      },
+    );
+
+    if (!transitioned) {
+      return;
+    }
+
+    setPresetAfter(nextAfter);
+    setPresetCompareSideState("a");
+    setPresetCompareReady(true);
+    setPedals(clonePresetPedals(presetBefore));
+    setSelectedPedalType(null);
+    setPresetCompareStatus(
+      "비교 준비가 끝났어요. 같은 재생 위치에서 A와 B를 전환해 보세요.",
+    );
+  };
+
+  const editPresetAfter = async () => {
+    if (presetTransitionBusyRef.current || !presetAfter) {
+      return;
+    }
+
+    const editableAfter = clonePresetPedals(presetAfter);
+    const transitioned = await runSafePresetTransition(
+      "출력을 낮추고 B 편집 모드로 안전하게 전환하고 있어요…",
+      "B 편집 모드로 전환하지 못했어요. 다시 시도해 주세요.",
+      (engine) => {
+        engine.stopPresetComparison(
+          pedalsInSignalOrder(editableAfter),
+        );
+      },
+    );
+
+    if (!transitioned) {
+      return;
+    }
+
+    setPedals(editableAfter);
+    setPresetAfter(null);
+    setPresetCompareReady(false);
+    setPresetCompareSideState("b");
+    setSelectedPedalType(null);
+    setPresetCompareStatus(
+      "B를 다시 편집할 수 있어요. 수정한 뒤 B로 다시 저장하세요.",
+    );
+  };
+
+  const exitPresetComparison = async () => {
+    if (presetTransitionBusyRef.current) {
+      return;
+    }
+
+    const entry = presetCompareEntryRef.current;
+    if (!entry) {
+      setIsPresetCompareMode(false);
+      setPresetCompareReady(false);
+      setActiveDrawer(null);
+      return;
+    }
+
+    const transitioned = await runSafePresetTransition(
+      "출력을 낮추고 원래 워크벤치로 안전하게 돌아가고 있어요…",
+      "비교 모드를 종료하지 못했어요. 다시 시도해 주세요.",
+      (engine) => {
+        engine.stopPresetComparison(
+          pedalsInSignalOrder(entry.pedals),
+        );
+      },
+    );
+
+    if (!transitioned) {
+      return;
+    }
+
+    setPedals(clonePresetPedals(entry.pedals));
+    setCompareMode(entry.compareMode);
+    setAutoMatch(entry.autoMatch);
+    setSelectedPedalType(null);
+    setPendingPedalType(null);
+    setPresetCompareReady(false);
+    setIsPresetCompareMode(false);
+    setActiveDrawer(null);
+    presetCompareEntryRef.current = null;
+    window.requestAnimationFrame(() =>
+      presetCompareTriggerRef.current?.focus(),
+    );
   };
 
   const selectPedalForPlacement = (type: PedalType) => {
@@ -1001,7 +1354,7 @@ export function ToneChainApp() {
     ? PEDAL_DEFINITIONS[selectedPedal.type]
     : null;
   return (
-    <main className="tonechain-app">
+    <main className={`tonechain-app ${comparisonStyles.scope}`}>
       <section
         className="small-screen-notice"
         aria-labelledby="small-screen-title"
@@ -1242,16 +1595,41 @@ export function ToneChainApp() {
               <div className="transport-topline">
                 <div>
                   <p className="section-kicker">PLAY &amp; FAIR COMPARE</p>
-                  <h2 id="transport-title">재생 · Dry / FX</h2>
+                  <h2 id="transport-title">
+                    {isPresetCompareReady
+                      ? "재생 · 체인 프리셋 A/B"
+                      : "재생 · Dry / FX"}
+                  </h2>
                 </div>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => void handleRerecord()}
-                  disabled={!hasRecording || inputStatus === "opening"}
-                >
-                  ↻ 재녹음
-                </button>
+                <div className="transport-topline-actions">
+                  <button
+                    ref={presetCompareTriggerRef}
+                    type="button"
+                    className={`secondary-button preset-compare-trigger${
+                      isPresetCompareMode ? " is-active" : ""
+                    }`}
+                    onClick={() => void enterPresetComparison()}
+                    disabled={!hasRecording || isPresetTransitioning}
+                    aria-pressed={isPresetCompareMode}
+                    aria-expanded={activeDrawer === "presetCompare"}
+                    aria-controls="preset-compare-drawer"
+                  >
+                    체인 프리셋 비교
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => void handleRerecord()}
+                    disabled={
+                      !hasRecording ||
+                      inputStatus === "opening" ||
+                      isPresetCompareMode ||
+                      isPresetTransitioning
+                    }
+                  >
+                    ↻ 재녹음
+                  </button>
+                </div>
               </div>
 
               <div className="transport-main">
@@ -1260,7 +1638,11 @@ export function ToneChainApp() {
                     type="button"
                     className="transport-button"
                     onClick={handleRestart}
-                    disabled={!hasRecording || inputStatus !== "idle"}
+                    disabled={
+                      !hasRecording ||
+                      inputStatus !== "idle" ||
+                      isPresetTransitioning
+                    }
                     aria-label="처음으로 돌아가기"
                   >
                     |◀
@@ -1269,7 +1651,12 @@ export function ToneChainApp() {
                     type="button"
                     className="transport-button is-primary"
                     onClick={() => void handlePlayPause()}
-                    disabled={!hasRecording || isPlaybackStarting || inputStatus !== "idle"}
+                    disabled={
+                      !hasRecording ||
+                      isPlaybackStarting ||
+                      inputStatus !== "idle" ||
+                      isPresetTransitioning
+                    }
                     aria-label={
                       isPlaying ? "재생 일시정지" : "기타 원음 재생"
                     }
@@ -1301,7 +1688,7 @@ export function ToneChainApp() {
                       0,
                       recordingDuration,
                     )}
-                    disabled={!hasRecording}
+                    disabled={!hasRecording || isPresetTransitioning}
                     onChange={(event) =>
                       handleSeek(Number(event.target.value))
                     }
@@ -1311,7 +1698,7 @@ export function ToneChainApp() {
                     <input
                       type="checkbox"
                       checked={loopEnabled}
-                      disabled={!hasRecording}
+                      disabled={!hasRecording || isPresetTransitioning}
                       onChange={(event) =>
                         setLoopEnabled(event.target.checked)
                       }
@@ -1322,34 +1709,69 @@ export function ToneChainApp() {
 
                 <div className="comparison-control">
                   <span className="control-label">A/B 비교</span>
-                  <div
-                    className="comparison-toggle"
-                    role="group"
-                    aria-label="원음과 이펙터 소리 비교"
-                  >
-                    <button
-                      type="button"
-                      className={
-                        compareMode === "dry" ? "is-selected" : ""
-                      }
-                      onClick={() => chooseCompareMode("dry")}
-                      aria-pressed={compareMode === "dry"}
+                  {isPresetCompareReady ? (
+                    <div
+                      className="comparison-toggle"
+                      role="group"
+                      aria-label="Before와 After 체인 프리셋 비교"
                     >
-                      <strong>DRY</strong>
-                      <span>기타 원음</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={
-                        compareMode === "fx" ? "is-selected" : ""
-                      }
-                      onClick={() => chooseCompareMode("fx")}
-                      aria-pressed={compareMode === "fx"}
+                      <button
+                        type="button"
+                        className={
+                          presetCompareSide === "a" ? "is-selected" : ""
+                        }
+                        onClick={() => choosePresetCompareSide("a")}
+                        disabled={isPresetTransitioning}
+                        aria-pressed={presetCompareSide === "a"}
+                      >
+                        <strong>A</strong>
+                        <span>Before</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={
+                          presetCompareSide === "b" ? "is-selected" : ""
+                        }
+                        onClick={() => choosePresetCompareSide("b")}
+                        disabled={isPresetTransitioning}
+                        aria-pressed={presetCompareSide === "b"}
+                      >
+                        <strong>B</strong>
+                        <span>After</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div
+                      className="comparison-toggle"
+                      role="group"
+                      aria-label="원음과 이펙터 소리 비교"
                     >
-                      <strong>FX</strong>
-                      <span>페달 적용</span>
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        className={
+                          compareMode === "dry" ? "is-selected" : ""
+                        }
+                        onClick={() => chooseCompareMode("dry")}
+                        disabled={isPresetCompareMode}
+                        aria-pressed={compareMode === "dry"}
+                      >
+                        <strong>DRY</strong>
+                        <span>기타 원음</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={
+                          compareMode === "fx" ? "is-selected" : ""
+                        }
+                        onClick={() => chooseCompareMode("fx")}
+                        disabled={isPresetCompareMode}
+                        aria-pressed={compareMode === "fx"}
+                      >
+                        <strong>FX</strong>
+                        <span>페달 적용</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <details className="dock-settings">
@@ -1367,6 +1789,7 @@ export function ToneChainApp() {
                     max={0}
                     step={1}
                     value={masterDb}
+                    disabled={isPresetTransitioning}
                     onChange={(event) =>
                       setMasterDb(Number(event.target.value))
                     }
@@ -1379,6 +1802,7 @@ export function ToneChainApp() {
                   <input
                     type="checkbox"
                     checked={autoMatch}
+                    disabled={isPresetCompareMode}
                     onChange={(event) =>
                       setAutoMatch(event.target.checked)
                     }
@@ -1386,7 +1810,9 @@ export function ToneChainApp() {
                   <span>
                     <strong>자동 음량 맞춤</strong>
                     <small>
-                      FX가 더 크다는 이유만으로 좋아 보이지 않게 맞춰요.
+                      {isPresetCompareMode
+                        ? "체인 프리셋 비교 중에는 항상 켜져 있어요."
+                        : "FX가 더 크다는 이유만으로 좋아 보이지 않게 맞춰요."}
                     </small>
                   </span>
                 </label>
@@ -1415,6 +1841,7 @@ export function ToneChainApp() {
                     currentDrawer === "library" ? null : "library",
                   )
                 }
+                disabled={isPresetCompareReady || isPresetTransitioning}
                 aria-expanded={activeDrawer === "library"}
                 aria-controls="pedal-library-drawer"
               >
@@ -1561,8 +1988,14 @@ export function ToneChainApp() {
               </aside>
 
               <div
-                className="pedalboard-panel"
+                className={`pedalboard-panel${
+                  isPresetCompareReady ? " is-locked" : ""
+                }`}
                 aria-labelledby="pedalboard-title"
+                aria-disabled={
+                  isPresetCompareReady || isPresetTransitioning
+                }
+                inert={isPresetCompareReady || isPresetTransitioning}
               >
                 <div className="panel-heading is-compact">
                   <div>
@@ -1890,10 +2323,158 @@ export function ToneChainApp() {
                   </button>
                 ) : null}
 
+                {isPresetCompareReady || isPresetTransitioning ? (
+                  <div className="preset-board-lock" aria-hidden="true">
+                    <strong>
+                      {isPresetTransitioning
+                        ? "안전 전환 중"
+                        : presetCompareSide === "a"
+                          ? "A · Before"
+                          : "B · After"}
+                    </strong>
+                    <span>
+                      {isPresetTransitioning
+                        ? "출력을 낮추고 체인을 바꾸고 있어요."
+                        : "비교 중에는 보드 편집이 잠겨요."}
+                    </span>
+                  </div>
+                ) : null}
+
                 <p className="sr-only" aria-live="polite">
                   {boardMessage}
                 </p>
               </div>
+
+              <aside
+                id="preset-compare-drawer"
+                className={`preset-compare overlay-drawer${
+                  activeDrawer === "presetCompare" ? " is-open" : ""
+                }`}
+                aria-labelledby="preset-compare-title"
+                aria-hidden={activeDrawer !== "presetCompare"}
+                inert={activeDrawer !== "presetCompare"}
+              >
+                <button
+                  type="button"
+                  className="drawer-close-button"
+                  onClick={() => {
+                    setActiveDrawer(null);
+                    window.requestAnimationFrame(() =>
+                      presetCompareTriggerRef.current?.focus(),
+                    );
+                  }}
+                  aria-label="체인 프리셋 비교 패널 닫기"
+                >
+                  ×
+                </button>
+
+                <div className="preset-compare-heading">
+                  <p className="section-kicker">FULL CHAIN PRESET A/B</p>
+                  <h2 id="preset-compare-title">체인 프리셋 비교</h2>
+                </div>
+                <p className="preset-compare-intro">
+                  현재 6슬롯 체인을 A로 저장하고, 보드를 바꿔 B로 저장하세요.
+                  같은 8초 원음과 같은 재생 위치에서 두 체인을 비교합니다.
+                </p>
+
+                <div className="preset-snapshot-grid">
+                  <section
+                    className={`preset-snapshot-card${
+                      presetCompareSide === "a" &&
+                      isPresetCompareReady
+                        ? " is-selected"
+                        : ""
+                    }`}
+                    aria-label="A Before 프리셋"
+                  >
+                    <span>A · BEFORE</span>
+                    <strong>{snapshotSummary(presetBefore)}</strong>
+                    {!isPresetCompareReady ? (
+                      <button
+                        type="button"
+                        onClick={capturePresetBefore}
+                        disabled={isPresetTransitioning}
+                      >
+                        {presetBefore
+                          ? "현재 체인을 A로 다시 저장"
+                          : "현재 체인을 A로 저장"}
+                      </button>
+                    ) : null}
+                  </section>
+
+                  <section
+                    className={`preset-snapshot-card${
+                      presetCompareSide === "b" &&
+                      isPresetCompareReady
+                        ? " is-selected"
+                        : ""
+                    }`}
+                    aria-label="B After 프리셋"
+                  >
+                    <span>B · AFTER</span>
+                    <strong>{snapshotSummary(presetAfter)}</strong>
+                    {!isPresetCompareReady ? (
+                      <button
+                        type="button"
+                        onClick={() => void capturePresetAfter()}
+                        disabled={
+                          isPresetTransitioning ||
+                          !presetBefore ||
+                          !isCurrentBoardDifferentFromBefore
+                        }
+                      >
+                        현재 체인을 B로 저장
+                      </button>
+                    ) : null}
+                  </section>
+                </div>
+
+                <p
+                  className="preset-compare-status"
+                  role="status"
+                  aria-live="polite"
+                >
+                  {presetCompareStatus}
+                </p>
+
+                {presetDiff && presetDiff.changes.length > 0 ? (
+                  <div className="preset-diff-summary">
+                    <strong>
+                      {presetDiff.changes.length}개 변화 ·{" "}
+                      {presetDiff.changedSlots.length}개 슬롯
+                    </strong>
+                    <ul className="preset-diff-list">
+                      {presetDiff.changes.map((change, index) => (
+                        <li key={`${change.kind}-${change.type}-${index}`}>
+                          {describePresetChange(change)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                <div className="preset-compare-actions">
+                  {isPresetCompareReady ? (
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => void editPresetAfter()}
+                      disabled={isPresetTransitioning}
+                    >
+                      B 다시 편집
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => void exitPresetComparison()}
+                    disabled={isPresetTransitioning}
+                  >
+                    비교 모드 나가기
+                  </button>
+                </div>
+              </aside>
+
               <aside
                 id="pedal-inspector-drawer"
                 className={`pedal-inspector overlay-drawer${
