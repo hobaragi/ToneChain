@@ -1,0 +1,264 @@
+.scope :global(.transport-topline-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.scope :global(.preset-compare-trigger) {
+  min-height: 36px;
+  border-color: rgb(244 180 63 / 0.48);
+  color: var(--amber-soft);
+  white-space: nowrap;
+}
+
+.scope :global(.preset-compare-trigger.is-active) {
+  border-color: var(--amber);
+  background: linear-gradient(180deg, #5b4522, #332817);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 0.1),
+    0 0 0 2px rgb(244 180 63 / 0.14);
+  color: #ffe5aa;
+}
+
+.scope :global(.preset-compare.overlay-drawer) {
+  top: 280px;
+  right: 16px;
+  bottom: 16px;
+  width: min(360px, calc(100% - 32px));
+  min-height: 0;
+  padding: 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-radius: 18px;
+  transform: translateX(calc(100% + 36px));
+  visibility: hidden;
+}
+
+.scope :global(.preset-compare.overlay-drawer.is-open) {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.scope :global(.preset-compare .drawer-close-button) {
+  margin-bottom: 8px;
+}
+
+.scope :global(.preset-compare-heading) {
+  display: grid;
+  gap: 2px;
+  padding: 0 42px 12px 0;
+  border-bottom: 1px solid #3b3f41;
+}
+
+.scope :global(.preset-compare-heading h2),
+.scope :global(.preset-compare-heading p) {
+  margin: 0;
+}
+
+.scope :global(.preset-compare-heading h2) {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.scope :global(.preset-compare-intro) {
+  margin: 12px 0;
+  color: #b9bbb6;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.scope :global(.preset-snapshot-grid) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.scope :global(.preset-snapshot-card) {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  align-content: start;
+  padding: 10px;
+  border: 1px solid #414644;
+  border-radius: 11px;
+  background: rgb(8 10 10 / 0.36);
+}
+
+.scope :global(.preset-snapshot-card.is-selected) {
+  border-color: var(--amber);
+  background: rgb(244 180 63 / 0.055);
+  box-shadow: inset 0 0 0 1px rgb(244 180 63 / 0.18);
+}
+
+.scope :global(.preset-snapshot-card > span) {
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.scope :global(.preset-snapshot-card > strong) {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.scope :global(.preset-snapshot-card > button),
+.scope :global(.preset-compare-actions button) {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #515654;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #3a3d3c, #262927);
+  color: #eeece5;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 850;
+  line-height: 1.35;
+}
+
+.scope :global(.preset-snapshot-card > button:hover:not(:disabled)),
+.scope :global(.preset-compare-actions button:hover:not(:disabled)) {
+  border-color: var(--amber);
+}
+
+.scope :global(.preset-snapshot-card > button:disabled),
+.scope :global(.preset-compare-actions button:disabled) {
+  cursor: not-allowed;
+  opacity: 0.46;
+}
+
+.scope :global(.preset-compare-trigger:focus-visible),
+.scope :global(.preset-compare .drawer-close-button:focus-visible),
+.scope :global(.preset-snapshot-card > button:focus-visible),
+.scope :global(.preset-compare-actions button:focus-visible) {
+  outline: 2px solid #ffe2a0;
+  outline-offset: 2px;
+}
+
+.scope :global(.preset-compare-status) {
+  margin: 10px 0 0;
+  padding: 10px;
+  border: 1px solid rgb(244 180 63 / 0.36);
+  border-radius: 11px;
+  background: rgb(244 180 63 / 0.055);
+  color: #cfd1ca;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.scope :global(.preset-diff-summary) {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #383c3a;
+}
+
+.scope :global(.preset-diff-summary > strong) {
+  color: var(--amber-soft);
+  font-size: 12px;
+}
+
+.scope :global(.preset-diff-list) {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scope :global(.preset-diff-list li) {
+  position: relative;
+  padding: 7px 8px 7px 20px;
+  border: 1px solid #383d3a;
+  border-radius: 8px;
+  background: rgb(8 10 10 / 0.24);
+  color: #c6c8c1;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.scope :global(.preset-diff-list li::before) {
+  position: absolute;
+  top: 9px;
+  left: 8px;
+  color: var(--amber);
+  content: "•";
+}
+
+.scope :global(.preset-compare-actions) {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.scope :global(.preset-board-lock) {
+  position: absolute;
+  z-index: 5;
+  top: 88px;
+  right: 52px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 5px 8px;
+  border: 1px solid rgb(244 180 63 / 0.45);
+  border-radius: 999px;
+  background: rgb(16 18 17 / 0.88);
+  color: var(--amber-soft);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.scope :global(.preset-board-lock strong) {
+  font-weight: 900;
+}
+
+.scope :global(.preset-board-lock span) {
+  color: #c9cbc5;
+}
+
+.scope :global(.pedalboard-panel.is-locked .pedal-slot),
+.scope :global(.pedalboard-panel.is-locked .pedal-card) {
+  cursor: default;
+}
+
+@media (max-height: 720px) and (min-width: 1100px) {
+  .scope :global(.preset-compare.overlay-drawer) {
+    top: 240px;
+  }
+
+  .scope :global(.preset-compare-heading) {
+    padding-bottom: 8px;
+  }
+
+  .scope :global(.preset-compare-intro) {
+    margin-block: 8px;
+  }
+
+  .scope :global(.preset-snapshot-card),
+  .scope :global(.preset-compare-status) {
+    padding: 7px;
+  }
+
+  .scope :global(.preset-board-lock) {
+    top: 78px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scope :global(.preset-compare.overlay-drawer) {
+    transition-duration: 0.01ms;
+  }
+}
+
+@media (forced-colors: active) {
+  .scope :global(.preset-compare-trigger.is-active),
+  .scope :global(.preset-snapshot-card.is-selected),
+  .scope :global(.preset-compare-status) {
+    border-color: Highlight;
+  }
+}

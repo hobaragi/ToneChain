@@ -10,6 +10,8 @@ export type EffectCategory = "drive" | "amp" | "cabinet" | "delay" | "reverb";
 
 export type CompareMode = "dry" | "fx";
 
+export type PresetCompareSide = "a" | "b";
+
 export interface PedalState {
   type: PedalType;
   enabled: boolean;
@@ -22,6 +24,7 @@ export interface PedalKnobDefinition {
   min: number;
   max: number;
   step: number;
+  fineStep?: number;
   unit: string;
   defaultValue: number;
   description: string;

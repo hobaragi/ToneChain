@@ -8,6 +8,7 @@ export type {
   PedalKnobDefinition,
   PedalState,
   PedalType,
+  PresetCompareSide,
 } from "./audio/types.ts";
 
 export type { EffectPlugin, PedalModule } from "./audio/effect-contract.ts";
