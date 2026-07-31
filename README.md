@@ -8,7 +8,7 @@ ToneChain은 이펙터, 앰프 시뮬레이션과 캐비닛 IR 판매자가 고�
 
 **[ToneChain Guitar Lab 바로 열기](https://tonechain-guitar-lab.machorinn.chatgpt.site)**
 
-현재 배포본은 제한 공개 상태입니다. 접근이 허용된 ChatGPT 계정으로 로그인해야 하며, 첫 버전은 **Windows의 최신 Chrome과 Edge**를 지원합니다.
+현재 배포본은 **별도 로그인 없이 누구나 접속할 수 있는 공개 사이트**입니다. 첫 버전은 **Windows의 최신 Chrome과 Edge**를 지원합니다.
 
 ## 빠른 사용 흐름
 
