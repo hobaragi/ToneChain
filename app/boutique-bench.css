@@ -153,6 +153,8 @@
   }
 
   .transport-panel.audio-dock .transport-topline > div:first-child {
+    grid-column: 1;
+    grid-row: 1;
     min-width: 0;
     padding-right: 10px;
     border-right: 1px solid var(--bench-line);
@@ -177,6 +179,8 @@
 
   .transport-panel.audio-dock .transport-topline-actions {
     display: grid;
+    grid-column: 3;
+    grid-row: 1;
     grid-auto-columns: max-content;
     grid-auto-flow: column;
     gap: 5px;
@@ -224,6 +228,8 @@
 
   .transport-panel.audio-dock .transport-main {
     display: grid;
+    grid-column: 2;
+    grid-row: 1;
     min-width: 0;
     grid-template-columns:
       auto
