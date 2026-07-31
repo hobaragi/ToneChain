@@ -3,7 +3,6 @@ import {
   averagePower,
   clamp,
   createAudioContext,
-  createCeilingCurve,
   dbToGain,
   disconnectSafely,
   rampLinear,
@@ -61,8 +60,6 @@ export class ToneChainAudioEngine {
   private fxMatchGain: GainNode | null = null;
   private mixBus: GainNode | null = null;
   private masterGain: GainNode | null = null;
-  private compressor: DynamicsCompressorNode | null = null;
-  private ceilingLimiter: WaveShaperNode | null = null;
   private currentChain: ChainGraph | null = null;
   private presetComparison: PresetComparisonGraph | null = null;
   private presetComparisonNeedsReset = false;
@@ -75,7 +72,7 @@ export class ToneChainAudioEngine {
   private fxRollingPower = 0;
   private pedals: PedalState[] = [];
   private compareMode: CompareMode = "dry";
-  private masterDb = -18;
+  private masterDb = 0;
   private autoMatch = true;
   private playing = false;
   private loop = true;
@@ -339,7 +336,7 @@ export class ToneChainAudioEngine {
   }
 
   setMasterDb(db: number): void {
-    this.masterDb = clamp(Number.isFinite(db) ? db : -18, -60, 0);
+    this.masterDb = clamp(Number.isFinite(db) ? db : 0, -60, 0);
     if (this.context && this.masterGain) {
       smoothParameter(
         this.masterGain.gain,
@@ -413,8 +410,6 @@ export class ToneChainAudioEngine {
     disconnectSafely(this.fxMatchGain);
     disconnectSafely(this.mixBus);
     disconnectSafely(this.masterGain);
-    disconnectSafely(this.compressor);
-    disconnectSafely(this.ceilingLimiter);
 
     this.dryInput = null;
     this.fxInput = null;
@@ -425,8 +420,6 @@ export class ToneChainAudioEngine {
     this.fxMatchGain = null;
     this.mixBus = null;
     this.masterGain = null;
-    this.compressor = null;
-    this.ceilingLimiter = null;
     this.buffer = null;
 
     const context = this.context;
@@ -451,8 +444,6 @@ export class ToneChainAudioEngine {
     const fxMatchGain = context.createGain();
     const mixBus = context.createGain();
     const masterGain = context.createGain();
-    const compressor = context.createDynamicsCompressor();
-    const ceilingLimiter = context.createWaveShaper();
 
     dryAnalyser.fftSize = 1024;
     dryAnalyser.smoothingTimeConstant = 0.6;
@@ -464,24 +455,13 @@ export class ToneChainAudioEngine {
     fxMatchGain.gain.value = 1;
     masterGain.gain.value = dbToGain(this.masterDb);
 
-    compressor.threshold.value = -10;
-    compressor.knee.value = 4;
-    compressor.ratio.value = 14;
-    compressor.attack.value = 0.003;
-    compressor.release.value = 0.18;
-
-    ceilingLimiter.curve = createCeilingCurve(dbToGain(-1));
-    ceilingLimiter.oversample = "none";
-
     dryInput.connect(dryAnalyser);
     dryAnalyser.connect(dryCompareGain);
     dryCompareGain.connect(mixBus);
     fxMatchGain.connect(fxCompareGain);
     fxCompareGain.connect(mixBus);
     mixBus.connect(masterGain);
-    masterGain.connect(compressor);
-    compressor.connect(ceilingLimiter);
-    ceilingLimiter.connect(context.destination);
+    masterGain.connect(context.destination);
 
     this.context = context;
     this.dryInput = dryInput;
@@ -493,8 +473,6 @@ export class ToneChainAudioEngine {
     this.fxMatchGain = fxMatchGain;
     this.mixBus = mixBus;
     this.masterGain = masterGain;
-    this.compressor = compressor;
-    this.ceilingLimiter = ceilingLimiter;
     this.dryMeterSamples = new Float32Array(dryAnalyser.fftSize);
     this.fxMeterSamples = new Float32Array(fxAnalyser.fftSize);
 

@@ -610,7 +610,7 @@ export function ToneChainApp() {
     useState<PedalType | null>(null);
   const [compareMode, setCompareMode] = useState<CompareMode>("dry");
   const [autoMatch, setAutoMatch] = useState(true);
-  const [masterDb, setMasterDb] = useState(-18);
+  const [masterDb, setMasterDb] = useState(0);
   const [loopEnabled, setLoopEnabled] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPlaybackStarting, setIsPlaybackStarting] = useState(false);
@@ -1703,7 +1703,6 @@ export function ToneChainApp() {
 
           <div className="session-status" aria-label="현재 버전 안내">
             <span className="status-chip">PC MVP</span>
-            <span className="status-chip is-safe">● 청력 안전 모드</span>
             <span className="status-chip">서버 저장 없음</span>
             <span className="status-chip is-memory-only">
               앱 내 원음: 브라우저 메모리 · 새로고침 시 삭제
@@ -2113,52 +2112,52 @@ export function ToneChainApp() {
                   )}
                 </div>
 
-                <details className="dock-settings">
-                  <summary>{"\uBE44\uAD50 \uC124\uC815"}</summary>
-                  <div className="dock-settings-body">
-                    <div className="master-control">
+                <div className="master-control">
                   <div className="master-heading">
-                    <label htmlFor="master-volume">Master</label>
+                    <label htmlFor="master-volume">마스터 볼륨</label>
                     <output htmlFor="master-volume">{masterDb} dB</output>
                   </div>
                   <input
                     id="master-volume"
                     type="range"
-                    min={-30}
+                    min={-60}
                     max={0}
                     step={1}
                     value={masterDb}
                     disabled={isPresetTransitioning}
+                    aria-describedby="master-volume-help"
                     onChange={(event) =>
                       setMasterDb(Number(event.target.value))
                     }
                   />
-                  <p>귀가 놀라지 않게 -18 dB에서 시작해요.</p>
+                  <p id="master-volume-help">
+                    기본 0 dB · 녹음된 Dry 레벨을 그대로 출력하고 Dry와 FX에
+                    동일하게 적용합니다.
+                  </p>
                 </div>
 
-              <div className="compare-safety-row">
-                <label className="auto-match-toggle">
-                  <input
-                    type="checkbox"
-                    checked={autoMatch}
-                    disabled={isPresetCompareMode}
-                    onChange={(event) =>
-                      setAutoMatch(event.target.checked)
-                    }
-                  />
-                  <span>
-                    <strong>자동 음량 맞춤</strong>
-                    <small>
-                      {isPresetCompareMode
-                        ? "체인 프리셋 비교 중에는 항상 켜져 있어요."
-                        : "FX가 더 크다는 이유만으로 좋아 보이지 않게 맞춰요."}
-                    </small>
-                  </span>
-                </label>
-                <p className="limiter-note">
-                  <span aria-hidden="true">✓</span> 갑자기 큰 소리는 안전
-                  장치가 막아줘요.
-                </p>
+                <details className="dock-settings">
+                  <summary>{"\uBE44\uAD50 \uC124\uC815"}</summary>
+                  <div className="dock-settings-body">
+                    <div className="compare-settings-row">
+                      <label className="auto-match-toggle">
+                        <input
+                          type="checkbox"
+                          checked={autoMatch}
+                          disabled={isPresetCompareMode}
+                          onChange={(event) =>
+                            setAutoMatch(event.target.checked)
+                          }
+                        />
+                        <span>
+                          <strong>자동 음량 맞춤</strong>
+                          <small>
+                            {isPresetCompareMode
+                              ? "체인 프리셋 비교 중에는 항상 켜져 있어요."
+                              : "FX가 더 크다는 이유만으로 좋아 보이지 않게 맞춰요."}
+                          </small>
+                        </span>
+                      </label>
                     </div>
                   </div>
                 </details>

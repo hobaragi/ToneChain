@@ -139,16 +139,6 @@ class FakeAudioContext {
     return analyser;
   }
 
-  createDynamicsCompressor() {
-    const node = new FakeNode();
-    node.threshold = new FakeAudioParam();
-    node.knee = new FakeAudioParam();
-    node.ratio = new FakeAudioParam();
-    node.attack = new FakeAudioParam();
-    node.release = new FakeAudioParam();
-    return node;
-  }
-
   createWaveShaper() {
     const node = new FakeNode();
     node.curve = null;
@@ -278,6 +268,30 @@ test("Play 반복 호출은 BufferSource를 겹쳐 만들지 않는다", async (
   engine.pause();
   await engine.play();
   assert.equal(context.sourceStarts, 2);
+  await engine.dispose();
+});
+
+test("Dry 출력은 0 dB Master에서 unity이고 출력에 직접 연결된다", async () => {
+  installAudioMocks();
+  const engine = new ToneChainAudioEngine();
+  await engine.loadRecording(new Blob(["take"]));
+  const context = FakeAudioContext.instances.at(-1);
+
+  assert.equal(engine.masterGain.gain.value, 1);
+  assert.deepEqual(engine.masterGain.connections, [context.destination]);
+  assert.equal(context.createdWaveShapers.length, 0);
+
+  engine.setMasterDb(-6);
+  assert.ok(
+    Math.abs(engine.masterGain.gain.targets.at(-1) - 10 ** (-6 / 20)) < 1e-6,
+  );
+
+  engine.setMasterDb(6);
+  assert.equal(engine.masterGain.gain.targets.at(-1), 1);
+
+  engine.setMasterDb(Number.NaN);
+  assert.equal(engine.masterGain.gain.targets.at(-1), 1);
+
   await engine.dispose();
 });
 
@@ -547,7 +561,7 @@ test("같은 장비는 오디오 체인에 최대 한 개만 들어간다", asyn
   await engine.dispose();
 });
 
-test("Delay와 Reverb 피드백은 생성 순간부터 안전하고 출력은 -1 dBFS 이하이다", async () => {
+test("Delay와 Reverb 피드백은 생성 순간부터 상한 안에 있다", async () => {
   installAudioMocks();
   const engine = new ToneChainAudioEngine();
   const delay = createDefaultPedal("delay");
@@ -583,10 +597,6 @@ test("Delay와 Reverb 피드백은 생성 순간부터 안전하고 출력은 -1
     ),
   );
 
-  const ceiling = 10 ** (-1 / 20);
-  const limiterCurve = context.createdWaveShapers[0].curve;
-  assert.ok(Math.max(...limiterCurve) <= ceiling + 1e-6);
-  assert.ok(Math.min(...limiterCurve) >= -ceiling - 1e-6);
   await engine.dispose();
 });
 
