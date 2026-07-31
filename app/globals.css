@@ -1061,6 +1061,29 @@ input:disabled {
   margin: 0;
 }
 
+.recording-export-button {
+  white-space: nowrap;
+}
+
+.recording-export-help,
+.recording-export-status {
+  margin: 0 0 10px;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.recording-export-help {
+  color: var(--muted);
+}
+
+.recording-export-status {
+  padding: 7px 9px;
+  border: 1px solid rgb(102 209 141 / 0.36);
+  border-radius: 8px;
+  background: rgb(102 209 141 / 0.08);
+  color: #cdebd7;
+}
+
 
 .transport-button.is-primary {
   border-color: var(--amber);

@@ -16,6 +16,7 @@ import {
   EFFECT_CATEGORY_DEFINITIONS,
   PEDAL_DEFINITIONS,
   PEDAL_TYPES,
+  createRecordingWavFilename,
   createDefaultPedal,
   InputRecorder,
   ToneChainAudioEngine,
@@ -575,6 +576,7 @@ export function ToneChainApp() {
   const pedalsRef = useRef<SlottedPedal[]>([]);
   const recordingRunRef = useRef(0);
   const recordingPeakRef = useRef(Number.NEGATIVE_INFINITY);
+  const downloadObjectUrlsRef = useRef(new Set<string>());
   const playbackBusyRef = useRef(false);
   const dragPayloadRef = useRef<DragPayload | null>(null);
   const libraryToggleRef = useRef<HTMLButtonElement | null>(null);
@@ -599,6 +601,8 @@ export function ToneChainApp() {
   const [hasRecording, setHasRecording] = useState(false);
   const [recordingDuration, setRecordingDuration] = useState(8);
   const [takeFeedback, setTakeFeedback] = useState<string | null>(null);
+  const [recordingExportStatus, setRecordingExportStatus] =
+    useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [pedals, setPedals] = useState<SlottedPedal[]>([]);
@@ -698,6 +702,11 @@ export function ToneChainApp() {
       recordingRunRef.current += 1;
       recorderRef.current?.close();
       recorderRef.current = null;
+
+      for (const objectUrl of downloadObjectUrlsRef.current) {
+        URL.revokeObjectURL(objectUrl);
+      }
+      downloadObjectUrlsRef.current.clear();
 
       const engine = engineRef.current;
       engineRef.current = null;
@@ -897,6 +906,7 @@ export function ToneChainApp() {
     recordingRunRef.current = runId;
     setErrorMessage(null);
     setTakeFeedback(null);
+    setRecordingExportStatus(null);
     setRecordingProgress(0);
     setRecordingRemainingMs(RECORDING_MS);
     recordingPeakRef.current = inputLevelDb;
@@ -971,6 +981,58 @@ export function ToneChainApp() {
     }
   };
 
+  const handleExportRecording = () => {
+    const engine = engineRef.current;
+    if (!hasRecording || !engine) {
+      setErrorMessage("먼저 기타 소리를 녹음해 주세요.");
+      return;
+    }
+
+    setErrorMessage(null);
+    setRecordingExportStatus(null);
+
+    let objectUrl: string | null = null;
+    let downloadLink: HTMLAnchorElement | null = null;
+
+    try {
+      const filename = createRecordingWavFilename();
+      const wavBlob = engine.exportRecordingWav();
+      objectUrl = URL.createObjectURL(wavBlob);
+      downloadObjectUrlsRef.current.add(objectUrl);
+
+      downloadLink = document.createElement("a");
+      downloadLink.href = objectUrl;
+      downloadLink.download = filename;
+      downloadLink.hidden = true;
+      document.body.append(downloadLink);
+      downloadLink.click();
+
+      setRecordingExportStatus(
+        `${filename} 다운로드를 시작했어요. 브라우저의 다운로드 목록에서 확인하세요.`,
+      );
+    } catch {
+      if (objectUrl && downloadObjectUrlsRef.current.delete(objectUrl)) {
+        URL.revokeObjectURL(objectUrl);
+      }
+      setErrorMessage(
+        "녹음 파일 다운로드를 시작하지 못했어요. 브라우저 다운로드 권한을 확인하고 다시 시도해 주세요.",
+      );
+    } finally {
+      downloadLink?.remove();
+
+      if (objectUrl) {
+        const scheduledObjectUrl = objectUrl;
+        window.setTimeout(() => {
+          if (
+            downloadObjectUrlsRef.current.delete(scheduledObjectUrl)
+          ) {
+            URL.revokeObjectURL(scheduledObjectUrl);
+          }
+        }, 1_000);
+      }
+    }
+  };
+
   const handleRerecord = async () => {
     if (
       inputStatus === "opening" ||
@@ -985,6 +1047,7 @@ export function ToneChainApp() {
     setPlaybackPosition(0);
     setErrorMessage(null);
     setTakeFeedback(null);
+    setRecordingExportStatus(null);
     setInputStatus("opening");
 
     try {
@@ -1643,7 +1706,7 @@ export function ToneChainApp() {
             <span className="status-chip is-safe">● 청력 안전 모드</span>
             <span className="status-chip">서버 저장 없음</span>
             <span className="status-chip is-memory-only">
-              {"\uBE0C\uB77C\uC6B0\uC800 \uBA54\uBAA8\uB9AC \uC804\uC6A9 \u00B7 \uC0C8\uB85C\uACE0\uCE68 \uC2DC \uC0AD\uC81C"}
+              앱 내 원음: 브라우저 메모리 · 새로고침 시 삭제
             </span>
           </div>
         </header>
@@ -1870,6 +1933,16 @@ export function ToneChainApp() {
                   </button>
                   <button
                     type="button"
+                    className="secondary-button recording-export-button"
+                    onClick={handleExportRecording}
+                    disabled={!hasRecording}
+                    aria-label="녹음한 8초 Dry 원음을 WAV 파일로 저장"
+                    aria-describedby="recording-export-help"
+                  >
+                    <span aria-hidden="true">↓</span> Dry WAV 저장
+                  </button>
+                  <button
+                    type="button"
                     className="secondary-button"
                     onClick={() => void handleRerecord()}
                     disabled={
@@ -1883,6 +1956,20 @@ export function ToneChainApp() {
                   </button>
                 </div>
               </div>
+
+              <p id="recording-export-help" className="recording-export-help">
+                저장하면 Dry 원음 WAV가 브라우저 다운로드 위치에 남습니다.
+                ToneChain은 녹음 파일을 서버로 전송하지 않습니다.
+              </p>
+              {recordingExportStatus ? (
+                <p
+                  className="recording-export-status"
+                  role="status"
+                  aria-live="polite"
+                >
+                  {recordingExportStatus}
+                </p>
+              ) : null}
 
               <div className="transport-main">
                 <div className="transport-controls" aria-label="재생 조작">

@@ -62,7 +62,9 @@ test("server-renders the Korean ToneChain workbench", async () => {
   assert.match(html, /<title>[^<]*ToneChain/);
   assert.match(html, /class="recording-panel audio-dock"/);
   assert.match(html, /class="transport-panel audio-dock"/);
-  assert.match(html, /\uBE0C\uB77C\uC6B0\uC800 \uBA54\uBAA8\uB9AC \uC804\uC6A9 \u00B7 \uC0C8\uB85C\uACE0\uCE68 \uC2DC \uC0AD\uC81C/);
+  assert.match(html, /앱 내 원음: 브라우저 메모리 · 새로고침 시 삭제/);
+  assert.match(html, /녹음한 8초 Dry 원음을 WAV 파일로 저장/);
+  assert.match(html, /ToneChain은 녹음 파일을 서버로 전송하지 않습니다/);
   assert.match(
     html,
     /<button\b(?=[^>]*class="library-drawer-toggle")(?=[^>]*aria-expanded="false")(?=[^>]*aria-controls="pedal-library-drawer")[^>]*>/,
