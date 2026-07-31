@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { ToneChainApp } from "./components/ToneChainApp";
 
 export const metadata: Metadata = {
-  title: "6슬롯 프로 톤 비교 페달보드",
+  title: "내 연주로 평가하는 톤 상품 쇼룸",
   description:
-    "한 번 녹음한 동일한 8초 Dry 연주를 6슬롯 페달보드에서 재생해 이펙터·앰프·캐비닛 IR을 같은 위치와 보정된 레벨로 비교하는 전문 톤 평가 도구입니다.",
+    "판매자 데모 이펙터·앰프·캐비닛 IR을 동일한 8초 Dry 연주와 보정된 레벨로 비교하고 상품 정보를 확인하는 B2B 웹 평가 플랫폼입니다.",
 };
 
 export default function Home() {

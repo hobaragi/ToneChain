@@ -149,15 +149,27 @@ test("RotaryKnob은 step 범위를 지키며 포인터와 키보드로 조작된
   assert.match(knobSource, /tabIndex=\{0\}/);
 });
 
-test("카드의 모든 노브는 장식이 아닌 실제 RotaryKnob으로 렌더된다", () => {
+test("보드는 승인된 실제 키를 골라 장식이 아닌 RotaryKnob으로 렌더한다", () => {
+  const boardKnobSelection = sectionBetween(
+    uiSource,
+    "const boardKnobs =",
+    "const isSelected",
+  );
+  assert.match(boardKnobSelection, /definition\.knobs\.filter\(/);
+  assert.match(
+    boardKnobSelection,
+    /product\.boardKnobKeys\.includes\(knob\.key\)/,
+  );
+
   const cardKnobs = sectionBetween(
     uiSource,
     'className="pedal-card-knobs"',
     'className="footswitch"',
   );
 
-  assert.match(cardKnobs, /definition\.knobs\.map\(/);
+  assert.match(cardKnobs, /boardKnobs\.map\(/);
   assert.match(cardKnobs, /<RotaryKnob/);
+  assert.match(cardKnobs, /key=\{knob\.key\}/);
   assert.match(cardKnobs, /min=\{knob\.min\}/);
   assert.match(cardKnobs, /max=\{knob\.max\}/);
   assert.match(cardKnobs, /step=\{knob\.step\}/);
@@ -165,6 +177,61 @@ test("카드의 모든 노브는 장식이 아닌 실제 RotaryKnob으로 렌더
   assert.doesNotMatch(cardKnobs, /aria-hidden/);
 });
 
+test("ACTIVE/BYPASSED, LED와 풋스위치는 같은 enabled 상태를 따른다", () => {
+  const boardMarkup = sectionBetween(
+    uiSource,
+    'className="pedal-slot-grid"',
+    'id="pedal-inspector-drawer"',
+  );
+
+  assert.match(
+    boardMarkup,
+    /\{pedal\.enabled \? "ACTIVE" : "BYPASSED"\}/,
+  );
+  assert.match(
+    boardMarkup,
+    /className=\{`pedal-status-light\$\{[\s\S]*?pedal\.enabled \? " is-on" : ""[\s\S]*?\}`\}/,
+  );
+
+  const footswitch = sectionBetween(
+    boardMarkup,
+    'className="footswitch"',
+    "</button>",
+  );
+  assert.match(footswitch, /aria-pressed=\{pedal\.enabled\}/);
+});
+
+test("Product Bay는 전체 파라미터와 안전한 판매 CTA를 제공한다", () => {
+  const productBay = sectionBetween(
+    uiSource,
+    'className="parameter-tray-layout product-bay-layout"',
+    'className="inspector-empty parameter-tray-empty"',
+  );
+
+  assert.match(productBay, /selectedDefinition\.knobs\.map\(/);
+  assert.match(productBay, /<PrecisionParameterControl/);
+  assert.match(productBay, /disabled=\{!selectedProduct\.purchaseUrl\}/);
+  assert.match(productBay, /판매처로 이동/);
+  assert.match(productBay, /브라우저 데모/);
+  assert.doesNotMatch(uiSource, /공식 판매자 제공/);
+});
+
+test("화면 카피는 B2B 평가 목적과 8초 Dry 계약을 유지한다", () => {
+  assert.doesNotMatch(uiSource, /BUILD YOUR GUITAR TONE/);
+  assert.doesNotMatch(uiSource, /기타 톤을 배우기 위한 도구/);
+  assert.match(uiSource, /B2B 체험 도구/);
+  assert.match(uiSource, /const RECORDING_MS = 8_000/);
+
+  const recordingHandler = sectionBetween(
+    uiSource,
+    "const startRecording",
+    "const handleExportRecording",
+  );
+  assert.match(
+    recordingHandler,
+    /\.record\(\s*RECORDING_MS,\s*\(progress, remainingMs\)/,
+  );
+});
 test("full-screen drawers preserve focus and exclusive open state", () => {
   assert.match(
     uiSource,

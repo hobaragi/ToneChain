@@ -42,6 +42,7 @@ import {
   stepParameterValue,
 } from "../lib/parameter-input";
 import { runPresetGraphTransition } from "../lib/preset-transition";
+import { getProductPresentation } from "../lib/product-presentation";
 import comparisonStyles from "../preset-comparison.module.css";
 
 type InputStatus = "idle" | "opening" | "ready" | "switching";
@@ -111,19 +112,30 @@ function formatKnobValue(value: number, unit: string) {
   return unit ? `${shownValue} ${unit}` : String(shownValue);
 }
 
+function getProductDisplayName(type: PedalType) {
+  return getProductPresentation(type).displayName;
+}
+
+function getKnobRotation(value: number, min: number, max: number) {
+  const valueRange = Math.max(max - min, Number.EPSILON);
+  const progress = clamp((value - min) / valueRange, 0, 1);
+  return -135 + progress * 270;
+}
+
 function describePresetChange(change: PresetComparisonChange) {
   const definition = PEDAL_DEFINITIONS[change.type];
+  const productName = getProductDisplayName(change.type);
   const slot = (slotIndex: number) => `${slotIndex + 1}번 슬롯`;
 
   switch (change.kind) {
     case "added":
-      return `${definition.name} 추가 · ${slot(change.slotIndex)}`;
+      return `${productName} 추가 · ${slot(change.slotIndex)}`;
     case "removed":
-      return `${definition.name} 제거 · ${slot(change.slotIndex)}`;
+      return `${productName} 제거 · ${slot(change.slotIndex)}`;
     case "moved":
-      return `${definition.name} 이동 · ${slot(change.fromSlotIndex)} → ${slot(change.toSlotIndex)}`;
+      return `${productName} 이동 · ${slot(change.fromSlotIndex)} → ${slot(change.toSlotIndex)}`;
     case "bypass":
-      return `${definition.name} · ${change.beforeEnabled ? "켜짐" : "바이패스"} → ${change.afterEnabled ? "켜짐" : "바이패스"}`;
+      return `${productName} · ${change.beforeEnabled ? "켜짐" : "바이패스"} → ${change.afterEnabled ? "켜짐" : "바이패스"}`;
     case "parameter": {
       const knob = definition.knobs.find(
         (candidate) => candidate.key === change.parameterKey,
@@ -138,7 +150,7 @@ function describePresetChange(change: PresetComparisonChange) {
         change.afterValue === undefined
           ? "없음"
           : formatKnobValue(change.afterValue, unit);
-      return `${definition.name} ${label} · ${before} → ${after}`;
+      return `${productName} ${label} · ${before} → ${after}`;
     }
   }
 }
@@ -1359,7 +1371,7 @@ export function ToneChainApp() {
       setSelectedPedalType(type);
       setPendingPedalType(null);
       setBoardMessage(
-        `${PEDAL_DEFINITIONS[type].name}은 이미 보드에 있어요.`,
+        `${getProductDisplayName(type)}은 이미 보드에 있어요.`,
       );
       return;
     }
@@ -1378,7 +1390,7 @@ export function ToneChainApp() {
         ?.focus();
     });
     setBoardMessage(
-      `${PEDAL_DEFINITIONS[type].name} 선택됨. 원하는 빈 슬롯을 고르세요.`,
+      `${getProductDisplayName(type)} 선택됨. 원하는 빈 슬롯을 고르세요.`,
     );
   };
 
@@ -1387,7 +1399,7 @@ export function ToneChainApp() {
       setSelectedPedalType(type);
       setPendingPedalType(null);
       setBoardMessage(
-        `${PEDAL_DEFINITIONS[type].name}은 이미 보드에 있어요.`,
+        `${getProductDisplayName(type)}은 이미 보드에 있어요.`,
       );
       return;
     }
@@ -1409,7 +1421,7 @@ export function ToneChainApp() {
     setActiveDrawer(null);
     setCompareMode("fx");
     setBoardMessage(
-      `${PEDAL_DEFINITIONS[type].name}을 ${slotIndex + 1}번 슬롯에 놓았어요.`,
+      `${getProductDisplayName(type)}을 ${slotIndex + 1}번 슬롯에 놓았어요.`,
     );
   };
 
@@ -1435,7 +1447,7 @@ export function ToneChainApp() {
         setActiveDrawer(null);
       }
     }
-    setBoardMessage(`${PEDAL_DEFINITIONS[type].name}을 보드에서 뺐어요.`);
+    setBoardMessage(`${getProductDisplayName(type)}을 보드에서 뺐어요.`);
   };
 
   const togglePedal = (type: PedalType) => {
@@ -1452,7 +1464,7 @@ export function ToneChainApp() {
       ),
     );
     setBoardMessage(
-      `${PEDAL_DEFINITIONS[type].name}을 ${
+      `${getProductDisplayName(type)}을 ${
         currentPedal.enabled ? "바이패스했어요." : "켰어요."
       }`,
     );
@@ -1638,8 +1650,8 @@ export function ToneChainApp() {
         setPendingPedalType(null);
         setBoardMessage(
           targetPedal
-            ? `${PEDAL_DEFINITIONS[payload.type].name}과 ${PEDAL_DEFINITIONS[targetPedal.type].name}의 자리를 바꿨어요.`
-            : `${PEDAL_DEFINITIONS[payload.type].name}을 ${targetSlotIndex + 1}번 슬롯으로 옮겼어요.`,
+            ? `${getProductDisplayName(payload.type)}과 ${getProductDisplayName(targetPedal.type)}의 자리를 바꿨어요.`
+            : `${getProductDisplayName(payload.type)}을 ${targetSlotIndex + 1}번 슬롯으로 옮겼어요.`,
         );
       }
     }
@@ -1668,6 +1680,9 @@ export function ToneChainApp() {
   const selectedDefinition = selectedPedal
     ? PEDAL_DEFINITIONS[selectedPedal.type]
     : null;
+  const selectedProduct = selectedPedal
+    ? getProductPresentation(selectedPedal.type)
+    : null;
   return (
     <main className={`tonechain-app ${comparisonStyles.scope}`}>
       <section
@@ -1692,11 +1707,10 @@ export function ToneChainApp() {
               ◉
             </span>
             <div>
-              <p className="eyebrow">BUILD YOUR GUITAR TONE</p>
+              <p className="eyebrow">BOUTIQUE EVALUATION BENCH</p>
               <h1>ToneChain</h1>
               <p className="brand-description">
-                내 기타 원음 뒤에 페달을 하나씩 연결하고, 달라진 소리를
-                바로 들어보세요.
+                같은 8초 Dry와 보정된 레벨로 톤 상품의 차이를 평가하세요.
               </p>
             </div>
           </div>
@@ -2186,7 +2200,7 @@ export function ToneChainApp() {
                 <span aria-hidden="true">
                   {activeDrawer === "library" ? "‹" : "+"}
                 </span>
-                <strong>페달 보관함</strong>
+                <strong>톤 상품 보관함</strong>
                 <small>{pedals.length} / 6</small>
               </button>
               <aside
@@ -2213,12 +2227,12 @@ export function ToneChainApp() {
                 </button>
                 <div className="panel-heading is-compact">
                   <div>
-                    <p className="section-kicker">PEDAL LIBRARY</p>
-                    <h2 id="pedal-library-title">페달 보관함</h2>
+                    <p className="section-kicker">PRODUCT LIBRARY</p>
+                    <h2 id="pedal-library-title">톤 상품 보관함</h2>
                   </div>
                 </div>
                 <p className="panel-help">
-                  장비를 클릭한 뒤 빈 슬롯을 고르거나, 원하는 빈 슬롯으로 끌어 놓으세요.
+                  검수된 데모 상품을 빈 슬롯에 놓아 동일한 Dry로 평가하세요.
                 </p>
                 <div className="library-category-grid">
                   {EFFECT_CATEGORY_DEFINITIONS.map((category) => {
@@ -2240,6 +2254,7 @@ export function ToneChainApp() {
                         <div className="library-category-pedals">
                           {categoryTypes.map((type) => {
                             const definition = PEDAL_DEFINITIONS[type];
+                            const product = getProductPresentation(type);
                             const isInstalled = pedals.some(
                               (pedal) => pedal.type === type,
                             );
@@ -2248,6 +2263,8 @@ export function ToneChainApp() {
                               <button
                                 key={type}
                                 type="button"
+                                data-pedal-type={type}
+                                data-product-template={product.templateId}
                                 className={`library-pedal${
                                   isInstalled ? " is-installed" : ""
                                 }${
@@ -2274,7 +2291,12 @@ export function ToneChainApp() {
                               >
                                 <span className="library-pedal-color" />
                                 <span className="library-pedal-copy">
-                                  <strong>{definition.name}</strong>
+                                  <strong className="library-product-name">
+                                    {product.displayName}
+                                  </strong>
+                                  <span className="library-product-meta">
+                                    {product.sellerDisplayName} · {definition.name}
+                                  </span>
                                   <small>
                                     {isInstalled
                                       ? "보드에 있음"
@@ -2304,7 +2326,7 @@ export function ToneChainApp() {
 
                 <p className="library-future-note">
                   <span aria-hidden="true">ⓘ</span>
-                  사용자 이펙터 불러오기는 다음 버전에서 안전한 파일만 지원할 예정이에요.
+                  보관함에는 검수된 ToneChain 데모 상품만 표시됩니다.
                 </p>
                 <div className="library-actions">
                   <button
@@ -2360,6 +2382,15 @@ export function ToneChainApp() {
                       const definition = pedal
                         ? PEDAL_DEFINITIONS[pedal.type]
                         : null;
+                      const product = pedal
+                        ? getProductPresentation(pedal.type)
+                        : null;
+                      const boardKnobs =
+                        definition && product
+                          ? definition.knobs.filter((knob) =>
+                              product.boardKnobKeys.includes(knob.key),
+                            )
+                          : [];
                       const isSelected = pedal
                         ? activeSelectedPedalType === pedal.type
                         : false;
@@ -2409,7 +2440,7 @@ export function ToneChainApp() {
                             {String(slotIndex + 1).padStart(2, "0")}
                           </span>
 
-                          {pedal && definition ? (
+                          {pedal && definition && product ? (
                             <article
                               className={`pedal-card${
                                 isSelected ? " is-selected" : ""
@@ -2426,10 +2457,11 @@ export function ToneChainApp() {
                                 } as PedalColorStyle
                               }
                               data-pedal-type={pedal.type}
+                              data-product-template={product.templateId}
                               data-slot-index={slotIndex}
                               tabIndex={0}
                               draggable
-                              aria-label={`${definition.name}, ${slotIndex + 1}번 슬롯. Enter로 정밀 조절을 열고, 방향키로 옮기며 Delete 키로 뺄 수 있어요.`}
+                              aria-label={`${product.displayName}, ${definition.name}, ${slotIndex + 1}번 슬롯. Enter로 정밀 조절을 열고, 방향키로 옮기며 Delete 키로 뺄 수 있어요.`}
                               onFocus={() =>
                                 setSelectedPedalType(pedal.type)
                               }
@@ -2512,8 +2544,8 @@ export function ToneChainApp() {
                                 );
                                 setBoardMessage(
                                   targetPedal
-                                    ? `${definition.name}과 ${PEDAL_DEFINITIONS[targetPedal.type].name}의 자리를 바꿨어요.`
-                                    : `${definition.name}을 ${targetSlotIndex + 1}번 슬롯으로 옮겼어요.`,
+                                    ? `${product.displayName}과 ${getProductDisplayName(targetPedal.type)}의 자리를 바꿨어요.`
+                                    : `${product.displayName}을 ${targetSlotIndex + 1}번 슬롯으로 옮겼어요.`,
                                 );
                               }}
                               onDragStart={(event) => {
@@ -2543,6 +2575,9 @@ export function ToneChainApp() {
                                   }`}
                                   aria-hidden="true"
                                 />
+                                <span className="pedal-state-copy">
+                                  {pedal.enabled ? "ACTIVE" : "BYPASSED"}
+                                </span>
                                 <button
                                   type="button"
                                   className="pedal-card-main"
@@ -2552,24 +2587,32 @@ export function ToneChainApp() {
                                       event.currentTarget,
                                     )
                                   }
-                                  aria-label={`${definition.name} 정밀 조절 열기`}
+                                  aria-label={`${product.displayName} 정밀 조절 열기`}
                                   aria-pressed={isSelected}
                                   aria-expanded={
                                     activeDrawer === "inspector" && isSelected
                                   }
                                   aria-controls="pedal-inspector-drawer"
                                 >
-                                  <span className="pedal-name">
-                                    {definition.name}
+                                  <span className="pedal-product-kicker">
+                                    {product.sellerDisplayName}
                                   </span>
-                                  <span className="pedal-detail-hint">
-                                    정밀 조절
+                                  <span className="pedal-name pedal-product-name">
+                                    {product.displayName}
+                                  </span>
+                                  <span className="pedal-detail-hint product-tech-name">
+                                    {definition.name} · 정밀 조절
                                   </span>
                                 </button>
                               </div>
 
+                              <span
+                                className="pedal-face-motif"
+                                aria-hidden="true"
+                              />
+
                               <div className="pedal-card-knobs">
-                                {definition.knobs.map((knob) => {
+                                {boardKnobs.map((knob) => {
                                   const value =
                                     pedal.params[knob.key] ??
                                     knob.defaultValue;
@@ -2611,7 +2654,7 @@ export function ToneChainApp() {
                                 }}
                                 onClick={() => togglePedal(pedal.type)}
                                 aria-pressed={pedal.enabled}
-                                aria-label={`${definition.name} ${
+                                aria-label={`${product.displayName} ${
                                   pedal.enabled ? "바이패스" : "켜기"
                                 }`}
                               >
@@ -2620,6 +2663,14 @@ export function ToneChainApp() {
                                   aria-hidden="true"
                                 />
                               </button>
+                              {isSelected ? (
+                                <span
+                                  className="pedal-selected-badge"
+                                  aria-hidden="true"
+                                >
+                                  SELECTED
+                                </span>
+                              ) : null}
                             </article>
                           ) : (
                             <button
@@ -2630,7 +2681,7 @@ export function ToneChainApp() {
                               }
                               aria-label={
                                 pendingPedalType
-                                  ? `${slotIndex + 1}번 빈 슬롯에 ${PEDAL_DEFINITIONS[pendingPedalType].name} 배치`
+                                  ? `${slotIndex + 1}번 빈 슬롯에 ${getProductDisplayName(pendingPedalType)} 배치`
                                   : `${slotIndex + 1}번 빈 슬롯`
                               }
                             >
@@ -2875,26 +2926,99 @@ export function ToneChainApp() {
                 >
                   ×
                 </button>
-                {selectedPedal && selectedDefinition ? (
+                {selectedPedal && selectedDefinition && selectedProduct ? (
                   <div
-                    className="parameter-tray-layout"
+                    className="parameter-tray-layout product-bay-layout"
+                    data-pedal-type={selectedPedal.type}
+                    data-product-template={selectedProduct.templateId}
                     style={
                       {
                         "--pedal-color": selectedDefinition.color,
                       } as PedalColorStyle
                     }
                   >
-                    <section className="parameter-tray-summary">
-                      <div className="inspector-heading">
-                        <span className="inspector-color" />
-                        <div>
-                          <p className="section-kicker">
-                            SELECTED PEDAL · PRECISE EDIT
-                          </p>
-                          <h2 id="pedal-inspector-title">
-                            {selectedDefinition.name} 정밀 조절
-                          </h2>
+                    <section
+                      className="product-portrait"
+                      aria-label={`${selectedProduct.displayName} 제품 포트레이트`}
+                    >
+                      <div
+                        className="product-portrait-face"
+                        data-pedal-type={selectedPedal.type}
+                      >
+                        <span className="product-portrait-kicker">
+                          {selectedProduct.sellerDisplayName} · {selectedProduct.categoryLabel}
+                        </span>
+                        <strong className="product-portrait-name">
+                          {selectedProduct.displayName}
+                        </strong>
+                        <span
+                          className="pedal-face-motif"
+                          aria-hidden="true"
+                        />
+                        <div
+                          className="product-portrait-knobs"
+                          aria-hidden="true"
+                        >
+                          {selectedProduct.boardKnobKeys.map((knobKey) => {
+                            const knob = selectedDefinition.knobs.find(
+                              (candidate) => candidate.key === knobKey,
+                            );
+                            if (!knob) {
+                              return null;
+                            }
+                            const value =
+                              selectedPedal.params[knob.key] ??
+                              knob.defaultValue;
+
+                            return (
+                              <span
+                                key={knob.key}
+                                className="product-portrait-knob"
+                              >
+                                <span
+                                  className="product-portrait-knob-dial"
+                                  style={
+                                    {
+                                      "--knob-rotation": `${getKnobRotation(
+                                        value,
+                                        knob.min,
+                                        knob.max,
+                                      )}deg`,
+                                    } as RotaryStyle
+                                  }
+                                >
+                                  <span className="product-portrait-knob-indicator" />
+                                </span>
+                                <span className="product-portrait-knob-label">
+                                  {knob.name}
+                                </span>
+                              </span>
+                            );
+                          })}
                         </div>
+                        <span
+                          className={`product-portrait-status${
+                            selectedPedal.enabled
+                              ? " is-active"
+                              : " is-bypassed"
+                          }`}
+                        >
+                          {selectedPedal.enabled ? "ACTIVE" : "BYPASSED"}
+                        </span>
+                      </div>
+                    </section>
+
+                    <section className="product-bay-controls">
+                      <div className="product-bay-heading">
+                        <p className="section-kicker">
+                          PRODUCT BAY · PRECISE CONTROL
+                        </p>
+                        <h2 id="pedal-inspector-title">
+                          {selectedProduct.displayName} 정밀 조절
+                        </h2>
+                        <p className="product-tech-name">
+                          {selectedDefinition.name} · Demo {selectedProduct.demoVersion}
+                        </p>
                       </div>
                       <p className="parameter-tray-copy">
                         {selectedDefinition.description}
@@ -2905,51 +3029,102 @@ export function ToneChainApp() {
                         </strong>
                         <span>{selectedDefinition.listenFor}</span>
                       </p>
-                      {selectedPedal.type === "amp" ||
-                      selectedPedal.type === "cabinet" ? (
-                        <p className="model-note">
-                          브라우저 평가용 모델이며 특정 상품과 동일함을
-                          의미하지 않습니다.
-                        </p>
-                      ) : null}
+                      <div
+                        className="parameter-control-grid"
+                        role="group"
+                        aria-label={`${selectedProduct.displayName} 전체 파라미터 정밀 조절`}
+                      >
+                        {selectedDefinition.knobs.map((knob) => {
+                          const value =
+                            selectedPedal.params[knob.key] ??
+                            knob.defaultValue;
+
+                          return (
+                            <PrecisionParameterControl
+                              key={`${selectedPedal.type}:${knob.key}`}
+                              id={`${selectedPedal.type}-${knob.key}-precision`}
+                              label={knob.name}
+                              value={value}
+                              min={knob.min}
+                              max={knob.max}
+                              step={knob.fineStep ?? knob.step}
+                              unit={knob.unit}
+                              description={knob.description}
+                              disabled={
+                                isPresetCompareReady ||
+                                isPresetTransitioning
+                              }
+                              onChange={(nextValue) =>
+                                updatePedalParameter(
+                                  selectedPedal.type,
+                                  knob.key,
+                                  nextValue,
+                                )
+                              }
+                            />
+                          );
+                        })}
+                      </div>
                     </section>
 
-                    <div
-                      className="parameter-control-grid"
-                      role="group"
-                      aria-label={`${selectedDefinition.name} 파라미터 정밀 조절`}
-                    >
-                      {selectedDefinition.knobs.map((knob) => {
-                        const value =
-                          selectedPedal.params[knob.key] ??
-                          knob.defaultValue;
-
-                        return (
-                          <PrecisionParameterControl
-                            key={`${selectedPedal.type}:${knob.key}`}
-                            id={`${selectedPedal.type}-${knob.key}-precision`}
-                            label={knob.name}
-                            value={value}
-                            min={knob.min}
-                            max={knob.max}
-                            step={knob.fineStep ?? knob.step}
-                            unit={knob.unit}
-                            description={knob.description}
-                            disabled={
-                              isPresetCompareReady ||
-                              isPresetTransitioning
+                    <aside className="product-bay-commerce">
+                      <div className="product-trust-list" aria-label="상품 상태">
+                        <span className="product-trust-chip">
+                          ToneChain Original Skin
+                        </span>
+                        <span className="product-trust-chip">
+                          브라우저 데모
+                        </span>
+                        <span className="product-trust-chip is-muted">
+                          판매자 미연결
+                        </span>
+                      </div>
+                      <dl className="product-spec-list">
+                        {selectedProduct.specs.map((spec) => (
+                          <div className="product-spec-row" key={spec.key}>
+                            <dt>{spec.key}</dt>
+                            <dd>{spec.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <p className="product-bay-disclosure">
+                        {selectedProduct.demoDisclosure}
+                      </p>
+                      <div className="product-bay-actions">
+                        <button
+                          type="button"
+                          className="product-ab-button"
+                          onClick={() => togglePedal(selectedPedal.type)}
+                          aria-pressed={selectedPedal.enabled}
+                        >
+                          개별 A/B · {selectedPedal.enabled ? "효과 듣는 중" : "바이패스 듣는 중"}
+                        </button>
+                        <button
+                          type="button"
+                          className={`purchase-button${
+                            selectedProduct.purchaseUrl
+                              ? ""
+                              : " is-unavailable"
+                          }`}
+                          disabled={!selectedProduct.purchaseUrl}
+                          aria-describedby="product-purchase-note"
+                          onClick={() => {
+                            if (selectedProduct.purchaseUrl) {
+                              window.open(
+                                selectedProduct.purchaseUrl,
+                                "_blank",
+                                "noopener,noreferrer",
+                              );
                             }
-                            onChange={(nextValue) =>
-                              updatePedalParameter(
-                                selectedPedal.type,
-                                knob.key,
-                                nextValue,
-                              )
-                            }
-                          />
-                        );
-                      })}
-                    </div>
+                          }}
+                        >
+                          판매처로 이동
+                        </button>
+                      </div>
+                      <p id="product-purchase-note">
+                        판매 URL 미등록 · 판매자 승인 후 활성화됩니다.
+                      </p>
+                    </aside>
                   </div>
                 ) : (
                   <div className="inspector-empty parameter-tray-empty">
@@ -2966,8 +3141,8 @@ export function ToneChainApp() {
 
         <footer className="app-footer">
           <p>
-            ToneChain은 기타 톤을 배우기 위한 도구예요. 실제 제품과 완전히
-            같은 소리를 약속하지 않아요.
+            ToneChain은 판매자 데모 상품을 같은 연주와 보정된 레벨로 평가하는
+            B2B 체험 도구입니다. 브라우저 데모는 실제 제품과 동일함을 보장하지 않습니다.
           </p>
           <span>Chrome · Edge · Windows</span>
         </footer>

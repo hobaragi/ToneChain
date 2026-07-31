@@ -1,0 +1,1842 @@
+/*
+ * ToneChain Boutique Evaluation Bench
+ *
+ * Presentation-only overrides. Keep this stylesheet after globals.css,
+ * fullscreen.css and feature styles so the audio/DSP interaction model stays
+ * independent from the product skins.
+ */
+
+@media (min-width: 1100px) {
+  .desktop-experience {
+    --bench-header-height: 52px;
+    --bench-transport-height: 102px;
+    --bench-edge: clamp(12px, 1.25vw, 24px);
+    --bench-pedal-width: 136px;
+    --bench-pedal-height: 238px;
+    --bench-pedal-gap: clamp(8px, 0.8vw, 14px);
+    --bench-product-bay-height: clamp(226px, 33dvh, 268px);
+    --bench-graphite-0: #090a0a;
+    --bench-graphite-1: #101212;
+    --bench-graphite-2: #171a1a;
+    --bench-graphite-3: #222626;
+    --bench-line: rgb(226 221 207 / 0.18);
+    --bench-line-strong: rgb(226 221 207 / 0.3);
+    --bench-paper: #eee9dc;
+    --bench-muted: #999e99;
+    --bench-amber: #e9a739;
+    --bench-amber-soft: #ffd98d;
+    --bench-safe: #9ce071;
+    --topbar-height: var(--bench-header-height);
+    --pedal-width: var(--bench-pedal-width);
+    --pedal-height: var(--bench-pedal-height);
+    --pedal-gap: var(--bench-pedal-gap);
+    --parameter-tray-height: var(--bench-product-bay-height);
+    background:
+      radial-gradient(circle at 50% 34%, rgb(255 221 160 / 0.045), transparent 34rem),
+      var(--bench-graphite-0);
+    color: var(--bench-paper);
+  }
+
+  .desktop-experience .app-header {
+    z-index: 90;
+    height: var(--bench-header-height);
+    min-height: var(--bench-header-height);
+    padding-inline: var(--bench-edge);
+    border-bottom: 1px solid var(--bench-line);
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 42%),
+      #101212;
+    box-shadow:
+      inset 0 -1px rgb(0 0 0 / 0.82),
+      0 8px 24px rgb(0 0 0 / 0.34);
+  }
+
+  .desktop-experience .brand-lockup {
+    gap: 9px;
+  }
+
+  .desktop-experience .brand-mark {
+    width: 31px;
+    height: 31px;
+    flex-basis: 31px;
+    border: 1px solid #5c5547;
+    border-radius: 8px;
+    background:
+      radial-gradient(circle at 50% 50%, #131515 0 23%, transparent 24%),
+      linear-gradient(145deg, #f1c76d, #a86818);
+    box-shadow:
+      inset 0 0 0 3px rgb(255 255 255 / 0.1),
+      0 4px 10px rgb(0 0 0 / 0.5);
+    color: #17130c;
+    font-size: 14px;
+  }
+
+  .desktop-experience .brand-lockup h1 {
+    font-size: 20px;
+    font-weight: 820;
+    letter-spacing: -0.045em;
+  }
+
+  .desktop-experience .brand-description {
+    max-width: 390px;
+    color: #8f948f;
+    font-size: 9px !important;
+  }
+
+  .desktop-experience .status-chip {
+    padding: 3px 7px;
+    border-color: rgb(255 255 255 / 0.12);
+    background: #171919;
+    color: #999e99;
+    font-size: 8px;
+  }
+
+  .desktop-experience .status-chip.is-memory-only {
+    border-color: rgb(131 161 192 / 0.3);
+    color: #aebdca;
+  }
+
+  /*
+   * Recording is intentionally still a right-side dock. The completed take
+   * swaps to the full-width transport rack below without covering the chain.
+   */
+  .desktop-experience .recording-panel.audio-dock {
+    top: calc(var(--bench-header-height) + 12px);
+    right: var(--bench-edge);
+    width: min(360px, calc(100vw - (var(--bench-edge) * 2)));
+    max-height: calc(100dvh - var(--bench-header-height) - 24px);
+    border-color: var(--bench-line-strong);
+    border-radius: 12px;
+    background:
+      linear-gradient(145deg, rgb(255 255 255 / 0.045), transparent 34%),
+      linear-gradient(160deg, #262929, #121414 72%);
+    box-shadow:
+      inset 0 1px rgb(255 255 255 / 0.05),
+      0 22px 55px rgb(0 0 0 / 0.52);
+  }
+
+  .desktop-experience .transport-panel.audio-dock,
+  .desktop-experience:has(.error-banner) .transport-panel.audio-dock {
+    position: absolute;
+    z-index: 55;
+    top: var(--bench-header-height);
+    right: 0;
+    left: 0;
+    width: 100%;
+    height: var(--bench-transport-height);
+    max-height: none;
+    margin: 0;
+    padding: 9px var(--bench-edge);
+    overflow: visible;
+    border: 0;
+    border-bottom: 1px solid #3c3f3d;
+    border-radius: 0;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.045), transparent 17%),
+      repeating-linear-gradient(90deg, transparent 0 39px, rgb(255 255 255 / 0.014) 40px),
+      linear-gradient(180deg, #1e2121, #111313);
+    box-shadow:
+      inset 0 -1px #050606,
+      0 13px 28px rgb(0 0 0 / 0.5);
+    backdrop-filter: none;
+  }
+
+  .desktop-experience .transport-panel.audio-dock.is-active {
+    display: grid;
+    grid-template-columns: minmax(104px, 0.42fr) minmax(620px, 3fr) auto;
+    gap: clamp(9px, 1vw, 16px);
+    align-items: center;
+  }
+
+  .transport-panel.audio-dock .transport-topline {
+    display: contents;
+  }
+
+  .transport-panel.audio-dock .transport-topline > div:first-child {
+    min-width: 0;
+    padding-right: 10px;
+    border-right: 1px solid var(--bench-line);
+  }
+
+  .transport-panel.audio-dock .transport-topline .section-kicker {
+    margin: 0 0 2px;
+    color: #9c8d72;
+    font-size: 7px;
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+  }
+
+  .transport-panel.audio-dock .transport-topline h2 {
+    overflow: hidden;
+    color: #d9d5ca;
+    font-size: 12px;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .transport-panel.audio-dock .transport-topline-actions {
+    display: grid;
+    grid-auto-columns: max-content;
+    grid-auto-flow: column;
+    gap: 5px;
+    justify-content: end;
+  }
+
+  .transport-panel.audio-dock .transport-topline-actions .secondary-button {
+    min-height: 29px;
+    padding: 0 7px;
+    border-color: #464a48;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #2b2e2d, #191b1b);
+    color: #bebfb9;
+    font-size: 8px;
+    box-shadow:
+      inset 0 1px rgb(255 255 255 / 0.06),
+      0 2px 5px rgb(0 0 0 / 0.3);
+  }
+
+  .transport-panel.audio-dock .transport-topline-actions .is-active {
+    border-color: rgb(233 167 57 / 0.64);
+    color: var(--bench-amber-soft);
+  }
+
+  .transport-panel.audio-dock .recording-export-help {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .transport-panel.audio-dock .recording-export-status {
+    position: absolute;
+    z-index: 4;
+    top: calc(100% + 8px);
+    right: var(--bench-edge);
+    width: min(360px, calc(100vw - (var(--bench-edge) * 2)));
+    margin: 0;
+    box-shadow: 0 10px 25px rgb(0 0 0 / 0.42);
+  }
+
+  .transport-panel.audio-dock .transport-main {
+    display: grid;
+    min-width: 0;
+    grid-template-columns:
+      auto
+      minmax(180px, 1fr)
+      minmax(118px, 150px)
+      minmax(110px, 145px)
+      minmax(72px, 88px);
+    gap: clamp(7px, 0.75vw, 12px);
+    align-items: center;
+  }
+
+  .transport-panel.audio-dock .transport-controls {
+    gap: 4px;
+  }
+
+  .transport-panel.audio-dock .transport-controls button {
+    min-width: 34px;
+    min-height: 40px;
+    padding: 0 8px;
+    border-color: #4d514f;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #313433, #191b1b);
+    box-shadow:
+      inset 0 1px rgb(255 255 255 / 0.08),
+      0 3px 7px rgb(0 0 0 / 0.4);
+  }
+
+  .transport-panel.audio-dock .transport-controls .is-primary {
+    border-color: #b68a42;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.2), transparent 35%),
+      #b47622;
+    color: #18130b;
+  }
+
+  .transport-panel.audio-dock .timeline {
+    min-width: 0;
+    gap: 4px;
+    padding: 7px 9px;
+    border: 1px solid #373b39;
+    border-radius: 7px;
+    background:
+      linear-gradient(rgb(7 8 8 / 0.86), rgb(13 15 14 / 0.9)),
+      repeating-linear-gradient(90deg, #252826 0 1px, transparent 1px 12px);
+    box-shadow: inset 0 2px 7px rgb(0 0 0 / 0.6);
+  }
+
+  .transport-panel.audio-dock .timeline-heading,
+  .transport-panel.audio-dock .loop-toggle {
+    color: #8f958f;
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 7px;
+    line-height: 1.15;
+  }
+
+  .transport-panel.audio-dock .timeline-range {
+    height: 5px;
+  }
+
+  .transport-panel.audio-dock .comparison-control,
+  .transport-panel.audio-dock .master-control {
+    min-width: 0;
+    gap: 4px;
+    align-self: stretch;
+    align-content: center;
+    padding-left: clamp(7px, 0.75vw, 12px);
+    border-left: 1px solid var(--bench-line);
+  }
+
+  .transport-panel.audio-dock .control-label,
+  .transport-panel.audio-dock .master-heading {
+    color: #91968f;
+    font-size: 7px;
+    letter-spacing: 0.06em;
+  }
+
+  .transport-panel.audio-dock .comparison-toggle {
+    border-color: #3f4341;
+    border-radius: 7px;
+    background: #0b0d0d;
+  }
+
+  .transport-panel.audio-dock .comparison-toggle button {
+    min-width: 0;
+    min-height: 34px;
+    padding: 0 5px;
+    border-radius: 5px;
+    font-size: 7px;
+  }
+
+  .transport-panel.audio-dock .comparison-toggle button strong {
+    font-size: 9px;
+  }
+
+  .transport-panel.audio-dock .comparison-toggle button.is-selected {
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.16), transparent 50%),
+      #be7e24;
+    color: #171209;
+    box-shadow: 0 0 9px rgb(233 167 57 / 0.22);
+  }
+
+  .transport-panel.audio-dock .master-control p {
+    display: none;
+  }
+
+  .transport-panel.audio-dock .master-heading output {
+    font-size: 8px;
+  }
+
+  .transport-panel.audio-dock .master-control input {
+    height: 5px;
+  }
+
+  .transport-panel.audio-dock .dock-settings {
+    position: relative;
+    min-width: 0;
+    border: 0;
+  }
+
+  .transport-panel.audio-dock .dock-settings summary {
+    display: grid;
+    min-height: 34px;
+    padding: 0 6px;
+    place-items: center;
+    border: 1px solid #424644;
+    border-radius: 6px;
+    background: #171919;
+    color: #adafa9;
+    font-size: 8px;
+    text-align: center;
+  }
+
+  .transport-panel.audio-dock .dock-settings[open] .dock-settings-body {
+    position: absolute;
+    z-index: 8;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 260px;
+    padding: 10px;
+    border: 1px solid var(--bench-line-strong);
+    border-radius: 8px;
+    background: #191c1b;
+    box-shadow: 0 14px 35px rgb(0 0 0 / 0.55);
+  }
+
+  .transport-panel.audio-dock .compare-settings-row {
+    margin: 0;
+    padding: 0;
+  }
+
+  /*
+   * Graphite evaluation board. The product bay reserves vertical space via
+   * :has(), so opening it never covers the fixed six-slot signal chain.
+   */
+  .desktop-experience .pedalboard-panel {
+    padding: 0;
+    background:
+      linear-gradient(90deg, rgb(255 255 255 / 0.018) 1px, transparent 1px) 0 0 / 40px 100%,
+      linear-gradient(rgb(255 255 255 / 0.018) 1px, transparent 1px) 0 0 / 100% 40px,
+      radial-gradient(circle at 50% 42%, rgb(233 167 57 / 0.055), transparent 32rem),
+      linear-gradient(180deg, #151818, #0b0d0d 80%);
+  }
+
+  .desktop-experience .pedalboard-panel::before,
+  .desktop-experience .pedalboard-panel::after {
+    z-index: 1;
+    right: var(--bench-edge);
+    left: var(--bench-edge);
+    height: 7px;
+    border: 1px solid #393d3b;
+    border-radius: 999px;
+    background:
+      linear-gradient(180deg, #292d2b, #0c0e0d);
+    box-shadow:
+      inset 0 1px rgb(255 255 255 / 0.08),
+      0 5px 12px rgb(0 0 0 / 0.65);
+  }
+
+  .desktop-experience .pedalboard-panel::before {
+    top: 47%;
+  }
+
+  .desktop-experience .pedalboard-panel::after {
+    bottom: 15%;
+  }
+
+  .desktop-experience .pedalboard-panel > .panel-heading {
+    top: calc(var(--bench-header-height) + 14px);
+    left: var(--bench-edge);
+    width: auto;
+    gap: 9px;
+    align-items: center;
+  }
+
+  .desktop-experience:has(.transport-panel.audio-dock.is-active)
+    .pedalboard-panel
+    > .panel-heading {
+    top: calc(var(--bench-header-height) + var(--bench-transport-height) + 11px);
+  }
+
+  .desktop-experience .pedalboard-panel > .panel-heading .section-kicker {
+    margin: 0 0 1px;
+    color: #9e927e;
+    font-size: 7px;
+  }
+
+  .desktop-experience .pedalboard-panel > .panel-heading h2 {
+    color: #ded9ce;
+    font-size: 13px;
+    font-weight: 760;
+  }
+
+  .desktop-experience .pedal-count {
+    padding: 3px 6px;
+    border-color: rgb(233 167 57 / 0.35);
+    background: #121414;
+    color: #cba968;
+    font-size: 8px;
+  }
+
+  .desktop-experience .signal-labels {
+    top: calc(var(--bench-header-height) + 60px);
+    right: var(--bench-edge);
+    left: var(--bench-edge);
+    color: #91836d;
+    font-size: 7px;
+  }
+
+  .desktop-experience:has(.transport-panel.audio-dock.is-active)
+    .signal-labels {
+    top: calc(var(--bench-header-height) + var(--bench-transport-height) + 48px);
+  }
+
+  .desktop-experience .pedal-slot-grid {
+    top: calc(var(--bench-header-height) + 77px);
+    right: var(--bench-edge);
+    bottom: 36px;
+    left: var(--bench-edge);
+    grid-template-columns: repeat(6, var(--bench-pedal-width));
+    gap: var(--bench-pedal-gap);
+    align-items: center;
+    justify-content: center;
+  }
+
+  .desktop-experience:has(.transport-panel.audio-dock.is-active)
+    .pedal-slot-grid {
+    top: calc(var(--bench-header-height) + var(--bench-transport-height) + 64px);
+  }
+
+  .desktop-experience:has(.pedal-inspector.overlay-drawer.is-open)
+    .pedal-slot-grid {
+    bottom: calc(var(--bench-product-bay-height) + 24px);
+  }
+
+  .desktop-experience .pedal-slot {
+    width: var(--bench-pedal-width);
+    height: var(--bench-pedal-height);
+    min-height: 0;
+    border-color: rgb(213 205 187 / 0.22);
+    border-radius: 8px;
+    background:
+      linear-gradient(135deg, rgb(255 255 255 / 0.022), transparent 34%),
+      rgb(5 7 7 / 0.26);
+    box-shadow: inset 0 0 18px rgb(0 0 0 / 0.18);
+  }
+
+  .desktop-experience .pedal-slot.is-placement-ready {
+    border-color: rgb(233 167 57 / 0.72);
+    background: rgb(233 167 57 / 0.055);
+  }
+
+  .desktop-experience .pedal-slot.is-drop-target {
+    border-color: var(--bench-amber-soft);
+    background: rgb(233 167 57 / 0.1);
+    box-shadow:
+      inset 0 0 0 2px rgb(233 167 57 / 0.14),
+      0 0 20px rgb(233 167 57 / 0.12);
+  }
+
+  .desktop-experience .slot-number {
+    top: -14px;
+    left: 2px;
+    color: #777c76;
+    font-size: 7px;
+    letter-spacing: 0.09em;
+  }
+
+  .desktop-experience .empty-slot-button {
+    border-radius: 8px;
+  }
+
+  .desktop-experience .empty-slot-plus {
+    width: 34px;
+    height: 34px;
+    color: #6f746f;
+    font-size: 21px;
+  }
+
+  /*
+   * Shared device construction. Every face uses real DOM knobs, LED, state
+   * copy and footswitch; the gradients are presentation-only finish/motifs.
+   */
+  .desktop-experience .pedal-slot .pedal-card {
+    --skin-face: #6f4d2c;
+    --skin-face-low: #3e2b1c;
+    --skin-ink: #151514;
+    --skin-copy: #f0eadb;
+    --skin-muted: rgb(240 234 219 / 0.68);
+    --skin-accent: #e6a744;
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: 48px minmax(0, 1fr) 52px;
+    gap: 4px;
+    padding: 10px 8px 8px;
+    overflow: hidden;
+    border: 1px solid rgb(242 236 220 / 0.32);
+    border-radius: 9px;
+    background:
+      linear-gradient(145deg, rgb(255 255 255 / 0.14), transparent 25%),
+      linear-gradient(180deg, var(--skin-face), var(--skin-face-low));
+    color: var(--skin-copy);
+    box-shadow:
+      inset 0 0 0 2px rgb(0 0 0 / 0.16),
+      inset 0 1px rgb(255 255 255 / 0.14),
+      0 13px 23px rgb(0 0 0 / 0.52);
+    filter: none;
+    opacity: 1;
+    transition:
+      border-color 130ms ease,
+      box-shadow 130ms ease,
+      transform 130ms ease;
+  }
+
+  .desktop-experience .pedal-slot .pedal-card > * {
+    position: relative;
+    z-index: 3;
+  }
+
+  .desktop-experience .pedal-slot .pedal-card::before {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: inherit;
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.1), transparent 8% 92%, rgb(0 0 0 / 0.15)),
+      linear-gradient(180deg, rgb(255 255 255 / 0.07), transparent 8% 90%, rgb(0 0 0 / 0.2));
+    pointer-events: none;
+    content: "";
+  }
+
+  .desktop-experience .pedal-slot .pedal-card::after {
+    display: none;
+  }
+
+  .desktop-experience .pedal-slot .pedal-card.is-selected {
+    border-color: var(--bench-amber-soft);
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 0 0 2px rgb(0 0 0 / 0.16),
+      inset 0 1px rgb(255 255 255 / 0.16),
+      0 0 0 2px var(--bench-amber),
+      0 0 0 5px rgb(233 167 57 / 0.16),
+      0 15px 28px rgb(0 0 0 / 0.58);
+  }
+
+  .desktop-experience .pedal-slot .pedal-card.is-bypassed {
+    filter: none;
+    opacity: 1;
+  }
+
+  .desktop-experience .pedal-slot .pedal-card.is-bypassed::after {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    display: block;
+    width: auto;
+    height: auto;
+    border-radius: inherit;
+    background:
+      repeating-linear-gradient(
+        -35deg,
+        transparent 0 11px,
+        rgb(9 10 10 / 0.12) 11px 13px
+      ),
+      linear-gradient(rgb(12 13 13 / 0.14), rgb(12 13 13 / 0.14));
+    box-shadow: none;
+    pointer-events: none;
+    content: "";
+  }
+
+  .desktop-experience .pedal-card-header {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 2px 5px;
+    align-items: start;
+    justify-items: stretch;
+  }
+
+  .desktop-experience .pedal-card-header .pedal-status-light {
+    grid-row: 1 / span 2;
+    width: 8px;
+    height: 8px;
+    margin-top: 3px;
+    border: 1px solid rgb(0 0 0 / 0.64);
+    background: #363a38;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.75);
+  }
+
+  .desktop-experience .pedal-card-header .pedal-status-light.is-on {
+    background: #c8ff83;
+    box-shadow:
+      inset 0 1px rgb(255 255 255 / 0.5),
+      0 0 4px #bdff78,
+      0 0 10px rgb(166 255 97 / 0.62);
+  }
+
+  .desktop-experience .pedal-state-copy {
+    align-self: center;
+    color: var(--skin-muted);
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 6px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  .desktop-experience .pedal-card.is-bypassed .pedal-state-copy {
+    color: #d7d5cc;
+  }
+
+  .desktop-experience .pedal-card-main {
+    grid-column: 1 / -1;
+    display: grid;
+    min-width: 0;
+    gap: 0;
+    justify-items: center;
+    padding: 1px 2px;
+    color: var(--skin-copy);
+    text-shadow: 0 1px 1px rgb(0 0 0 / 0.3);
+  }
+
+  .desktop-experience .pedal-product-kicker {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--skin-muted);
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 6px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .desktop-experience .pedal-product-name,
+  .desktop-experience .pedal-name {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--skin-copy);
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.035em;
+    line-height: 1.06;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desktop-experience .pedal-detail-hint {
+    display: none;
+  }
+
+  .desktop-experience .pedal-slot .pedal-card .pedal-selected-badge {
+    position: absolute;
+    z-index: 6;
+    top: 6px;
+    right: 6px;
+    padding: 2px 4px;
+    border: 1px solid rgb(255 222 150 / 0.72);
+    border-radius: 3px;
+    background: #c58427;
+    color: #17130b;
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 5px;
+    font-weight: 950;
+    letter-spacing: 0.09em;
+    line-height: 1.2;
+  }
+
+  .desktop-experience .pedal-slot .pedal-card .pedal-face-motif {
+    position: absolute;
+    z-index: 2;
+    inset: 48px 8px 53px;
+    display: block;
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 0.09);
+    border-radius: 6px;
+    pointer-events: none;
+  }
+
+  .desktop-experience .pedal-face-motif::before,
+  .desktop-experience .pedal-face-motif::after {
+    position: absolute;
+    pointer-events: none;
+    content: "";
+  }
+
+  .desktop-experience .pedal-card-knobs {
+    z-index: 4;
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    align-content: center;
+    align-items: start;
+    padding: 25px 0 3px;
+  }
+
+  .desktop-experience .pedal-card-knobs .rotary-control.is-compact {
+    min-width: 0;
+    gap: 3px;
+    color: var(--skin-copy);
+  }
+
+  .desktop-experience .pedal-card-knobs .rotary-label {
+    color: var(--skin-copy);
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 6px;
+    letter-spacing: 0.05em;
+    text-shadow: 0 1px rgb(0 0 0 / 0.34);
+  }
+
+  .desktop-experience .pedal-card-knobs .rotary-knob {
+    width: 29px;
+    height: 29px;
+    border: 2px solid #727572;
+    background:
+      radial-gradient(circle at 34% 27%, #858986 0 9%, transparent 10%),
+      radial-gradient(circle at 38% 32%, #4c504e, #121414 66%, #070808 70%);
+    box-shadow:
+      inset 0 0 0 1px #050606,
+      0 3px 5px rgb(0 0 0 / 0.48);
+  }
+
+  .desktop-experience .pedal-card-knobs .rotary-knob-indicator::before {
+    width: 2px;
+    height: 7px;
+    background: var(--skin-accent);
+  }
+
+  .desktop-experience .pedal-card-knobs .rotary-value {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--skin-copy);
+    font-size: 6px;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px rgb(0 0 0 / 0.25);
+    white-space: nowrap;
+  }
+
+  .desktop-experience .pedal-slot .footswitch {
+    z-index: 4;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto;
+  }
+
+  .desktop-experience .pedal-slot .footswitch-metal {
+    width: 32px;
+    height: 32px;
+    border-width: 3px;
+    background:
+      radial-gradient(circle at 35% 26%, #f4f4ee 0 8%, transparent 9%),
+      radial-gradient(circle at 38% 30%, #d7d8d2, #747875 55%, #292c2b 77%);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.16),
+      0 3px 0 #202322,
+      0 5px 7px rgb(0 0 0 / 0.48);
+  }
+
+  /* EMBER OD · copper / ivory saturation curve */
+  .desktop-experience .pedal-card[data-pedal-type="overdrive"] {
+    --skin-face: #a9542b;
+    --skin-face-low: #dfd0ae;
+    --skin-copy: #f7ead7;
+    --skin-muted: rgb(255 235 208 / 0.72);
+    --skin-accent: #f1bd58;
+    background:
+      radial-gradient(ellipse at 10% 84%, #e9ddbd 0 38%, transparent 39%),
+      linear-gradient(145deg, rgb(255 255 255 / 0.18), transparent 26%),
+      linear-gradient(180deg, #a7542d 0 61%, #dfcfad 62% 100%);
+  }
+
+  .desktop-experience
+    .pedal-card[data-pedal-type="overdrive"]
+    .pedal-face-motif {
+    border-color: rgb(255 237 206 / 0.16);
+    background:
+      radial-gradient(ellipse at 13% 103%, transparent 0 50%, rgb(255 236 197 / 0.7) 51% 53%, transparent 54%),
+      radial-gradient(ellipse at 13% 103%, transparent 0 61%, rgb(255 236 197 / 0.3) 62% 63%, transparent 64%);
+  }
+
+  .desktop-experience
+    .pedal-card[data-pedal-type="overdrive"]
+    .rotary-value,
+  .desktop-experience
+    .pedal-card[data-pedal-type="overdrive"]
+    .footswitch {
+    color: #2b2017;
+  }
+
+  /* FAULTLINE · charcoal / oxblood clipped wave */
+  .desktop-experience .pedal-card[data-pedal-type="distortion"] {
+    --skin-face: #302d2d;
+    --skin-face-low: #171919;
+    --skin-copy: #eee9df;
+    --skin-muted: #b8a4a2;
+    --skin-accent: #d46f67;
+    border-radius: 6px;
+    background:
+      linear-gradient(135deg, transparent 0 45%, rgb(118 30 32 / 0.38) 46% 53%, transparent 54%),
+      linear-gradient(145deg, rgb(255 255 255 / 0.08), transparent 25%),
+      linear-gradient(180deg, #333030, #151717);
+  }
+
+  .desktop-experience
+    .pedal-card[data-pedal-type="distortion"]
+    .pedal-face-motif {
+    border-color: rgb(174 75 76 / 0.3);
+    background:
+      linear-gradient(
+        90deg,
+        transparent 0 7%,
+        #862e31 7% 22%,
+        transparent 22% 34%,
+        #862e31 34% 61%,
+        transparent 61% 72%,
+        #862e31 72% 91%,
+        transparent 91%
+      ) center / 100% 2px no-repeat;
+  }
+
+  .desktop-experience
+    .pedal-card[data-pedal-type="distortion"]
+    .pedal-face-motif::before,
+  .desktop-experience
+    .pedal-card[data-pedal-type="distortion"]
+    .pedal-face-motif::after {
+    top: 50%;
+    width: 2px;
+    height: 16px;
+    transform: translateY(-50%);
+    background: #862e31;
+  }
+
+  .desktop-experience
+    .pedal-card[data-pedal-type="distortion"]
+    .pedal-face-motif::before {
+    left: 34%;
+  }
+
+  .desktop-experience
+    .pedal-card[data-pedal-type="distortion"]
+    .pedal-face-motif::after {
+    left: 71%;
+  }
+
+  /* ATLAS AMP · black anodized miniature head / gold control strip */
+  .desktop-experience .pedal-card[data-pedal-type="amp"] {
+    --skin-face: #171919;
+    --skin-face-low: #090a0a;
+    --skin-copy: #eadfc7;
+    --skin-muted: #aa9e86;
+    --skin-accent: #dfb058;
+    border-radius: 5px;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 8px, rgb(255 255 255 / 0.045) 8px 10px) 0 20px / 100% 38px no-repeat,
+      linear-gradient(180deg, transparent 0 44%, #b0833e 45% 70%, transparent 71%),
+      linear-gradient(145deg, rgb(255 255 255 / 0.06), transparent 24%),
+      linear-gradient(180deg, #191b1b, #090a0a);
+  }
+
+  .desktop-experience
+    .pedal-card[data-pedal-type="amp"]
+    .pedal-face-motif {
+    inset-inline: 5px;
+    border-color: rgb(203 161 88 / 0.35);
+    border-radius: 2px;
+    background:
+      repeating-linear-gradient(90deg, #b38a49 0 1px, transparent 1px 12px) 0 56% / 100% 2px no-repeat,
+      linear-gradient(180deg, transparent 0 46%, rgb(178 132 60 / 0.52) 47% 72%, transparent 73%);
+  }
+
+  /* WEAVE CAB · woven grille / speaker + microphone position */
+  .desktop-experience .pedal-card[data-pedal-type="cabinet"] {
+    --skin-face: #3b3a36;
+    --skin-face-low: #181a19;
+    --skin-copy: #e3dfd2;
+    --skin-muted: #aaa79d;
+    --skin-accent: #cfb077;
+    border-radius: 4px;
+    background:
+      repeating-linear-gradient(45deg, rgb(234 226 207 / 0.08) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.26) 0 1px, transparent 1px 4px),
+      linear-gradient(180deg, #3d3d39, #171918);
+  }
+
+  .desktop-experience
+    .pedal-card[data-pedal-type="cabinet"]
+    .pedal-face-motif {
+    border-color: #6a655b;
+    background:
+      radial-gradient(circle at 40% 45%, transparent 0 17%, #171918 18% 20%, transparent 21% 31%, rgb(16 18 17 / 0.7) 32% 33%, transparent 34%),
+      repeating-linear-gradient(45deg, rgb(232 222 202 / 0.09) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.38) 0 1px, transparent 1px 4px),
+      #302f2c;
+  }
+
+  .desktop-experience
+    .pedal-card[data-pedal-type="cabinet"]
+    .pedal-face-motif::after {
+    top: 36%;
+    right: 12%;
+    width: 25%;
+    height: 1px;
+    background: #d0b77f;
+    box-shadow: -8px -5px 0 -0.25px #d0b77f;
+    transform: rotate(-18deg);
+    transform-origin: right;
+  }
+
+  /* REPEAT 404 · cobalt tape path */
+  .desktop-experience .pedal-card[data-pedal-type="delay"] {
+    --skin-face: #294f86;
+    --skin-face-low: #172e55;
+    --skin-copy: #e7edf7;
+    --skin-muted: #bdcce2;
+    --skin-accent: #f1b84e;
+    background:
+      linear-gradient(145deg, rgb(255 255 255 / 0.13), transparent 24%),
+      linear-gradient(180deg, #315b93, #172f58);
+  }
+
+  .desktop-experience
+    .pedal-card[data-pedal-type="delay"]
+    .pedal-face-motif {
+    border-color: rgb(193 211 235 / 0.2);
+    background:
+      radial-gradient(circle at 27% 31%, transparent 0 8px, #a8bedb 9px 10px, transparent 11px),
+      radial-gradient(circle at 73% 31%, transparent 0 8px, #a8bedb 9px 10px, transparent 11px),
+      linear-gradient(15deg, transparent 0 46%, rgb(178 199 227 / 0.7) 47% 48%, transparent 49%) center 23% / 50% 28% no-repeat,
+      repeating-linear-gradient(90deg, rgb(204 218 238 / 0.38) 0 1px, transparent 1px 10px) center 70% / 82% 8px no-repeat;
+  }
+
+  /* CHAMBER R · violet spatial diffusion contours */
+  .desktop-experience .pedal-card[data-pedal-type="reverb"] {
+    --skin-face: #4d3c6e;
+    --skin-face-low: #251d3d;
+    --skin-copy: #eee8f7;
+    --skin-muted: #c7b8dd;
+    --skin-accent: #e5b15f;
+    background:
+      radial-gradient(ellipse at 50% 53%, rgb(189 162 222 / 0.16), transparent 42%),
+      linear-gradient(145deg, rgb(255 255 255 / 0.1), transparent 24%),
+      linear-gradient(180deg, #574477, #251e3c);
+  }
+
+  .desktop-experience
+    .pedal-card[data-pedal-type="reverb"]
+    .pedal-face-motif {
+    border-color: rgb(211 192 234 / 0.19);
+    background:
+      radial-gradient(ellipse at 50% 48%, transparent 0 17%, rgb(216 197 235 / 0.55) 18% 19%, transparent 20% 30%, rgb(216 197 235 / 0.38) 31% 32%, transparent 33% 43%, rgb(216 197 235 / 0.24) 44% 45%, transparent 46%);
+  }
+
+  /*
+   * Library uses the same original product names while staying compact. It
+   * intentionally avoids photographic or trademarked product assets.
+   */
+  .desktop-experience .pedal-library.overlay-drawer {
+    top: var(--bench-header-height);
+    width: min(360px, 33vw);
+    border-color: var(--bench-line-strong);
+    background:
+      linear-gradient(145deg, rgb(255 255 255 / 0.04), transparent 28%),
+      linear-gradient(180deg, #242727, #121414);
+  }
+
+  .desktop-experience .library-pedal {
+    border-color: #414644;
+    background: linear-gradient(180deg, #2c302e, #1a1c1b);
+  }
+
+  .desktop-experience .library-product-name {
+    overflow: hidden;
+    color: #eee9dd;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desktop-experience .library-product-meta {
+    overflow: hidden;
+    color: #919790;
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 7px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /*
+   * Product Bay: portrait, complete precision controls, and commerce context.
+   * The face is decorative/non-interactive; all editing remains in real form
+   * controls in product-bay-controls.
+   */
+  .desktop-experience .pedal-inspector.parameter-tray.overlay-drawer {
+    z-index: 61;
+    right: var(--bench-edge);
+    bottom: 10px;
+    left: var(--bench-edge);
+    width: auto;
+    height: var(--bench-product-bay-height);
+    max-height: calc(100dvh - var(--bench-header-height) - var(--bench-transport-height) - 24px);
+    padding: 12px 14px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 1px solid var(--bench-line-strong);
+    border-radius: 10px;
+    background:
+      linear-gradient(145deg, rgb(255 255 255 / 0.035), transparent 25%),
+      linear-gradient(180deg, #1d2020, #0f1111);
+    box-shadow:
+      inset 0 1px rgb(255 255 255 / 0.05),
+      0 -16px 42px rgb(0 0 0 / 0.56);
+    transform: translateY(calc(100% + 24px));
+  }
+
+  .desktop-experience .pedal-inspector.parameter-tray.overlay-drawer.is-open {
+    transform: translateY(0);
+  }
+
+  .desktop-experience .pedal-inspector .drawer-close-button {
+    z-index: 8;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    border-color: #4c504e;
+    border-radius: 6px;
+    background: #151717;
+    font-size: 17px;
+  }
+
+  .desktop-experience .product-bay-layout {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    grid-template-columns:
+      minmax(172px, 218px)
+      minmax(390px, 1fr)
+      minmax(260px, 310px);
+    gap: clamp(10px, 1.1vw, 18px);
+    align-items: stretch;
+  }
+
+  .desktop-experience .product-portrait,
+  .desktop-experience .product-bay-controls,
+  .desktop-experience .product-bay-commerce {
+    min-width: 0;
+  }
+
+  .desktop-experience .product-portrait {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    align-items: center;
+    justify-items: center;
+    padding-right: clamp(10px, 1vw, 16px);
+    border-right: 1px solid var(--bench-line);
+  }
+
+  .desktop-experience .product-portrait-face {
+    --skin-face: #a7542d;
+    --skin-face-low: #dccca9;
+    --skin-copy: #f6ecdc;
+    --skin-accent: #edb250;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    width: 92px;
+    height: min(190px, calc(var(--bench-product-bay-height) - 28px));
+    min-height: 166px;
+    grid-template-rows: auto auto 1fr auto;
+    gap: 4px;
+    align-content: start;
+    padding: 11px 8px 9px;
+    overflow: hidden;
+    border: 1px solid rgb(243 236 219 / 0.3);
+    border-radius: 8px;
+    background:
+      linear-gradient(145deg, rgb(255 255 255 / 0.14), transparent 25%),
+      linear-gradient(180deg, var(--skin-face), var(--skin-face-low));
+    color: var(--skin-copy);
+    box-shadow:
+      inset 0 0 0 2px rgb(0 0 0 / 0.16),
+      0 9px 20px rgb(0 0 0 / 0.52);
+  }
+
+  .desktop-experience .product-portrait-face > * {
+    position: relative;
+    z-index: 2;
+  }
+
+  .desktop-experience .product-portrait-face .pedal-face-motif {
+    position: absolute;
+    z-index: 1;
+    inset: 43px 7px 42px;
+    display: block;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 5px;
+    pointer-events: none;
+  }
+
+  .desktop-experience .product-portrait-face::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: inherit;
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.1), transparent 10% 90%, rgb(0 0 0 / 0.14)),
+      linear-gradient(180deg, rgb(255 255 255 / 0.08), transparent 10% 90%, rgb(0 0 0 / 0.18));
+    pointer-events: none;
+    content: "";
+  }
+
+  .desktop-experience .product-portrait-kicker {
+    color: var(--skin-copy);
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 6px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    opacity: 0.72;
+  }
+
+  .desktop-experience .product-portrait-name {
+    overflow: hidden;
+    color: var(--skin-copy);
+    font-size: 10px;
+    font-weight: 950;
+    letter-spacing: 0.04em;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desktop-experience .product-portrait-status {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    justify-self: start;
+    color: var(--skin-copy);
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 6px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+  }
+
+  .desktop-experience .product-portrait-status::before {
+    width: 6px;
+    height: 6px;
+    border: 1px solid rgb(0 0 0 / 0.6);
+    border-radius: 50%;
+    background: var(--bench-safe);
+    box-shadow: 0 0 7px var(--bench-safe);
+    content: "";
+  }
+
+  .desktop-experience .product-portrait-status.is-bypassed {
+    color: #aaada7;
+  }
+
+  .desktop-experience .product-portrait-status.is-bypassed::before {
+    background: #303331;
+    box-shadow: none;
+  }
+
+  .desktop-experience .product-portrait-knobs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    align-content: center;
+    justify-items: center;
+    pointer-events: none;
+  }
+
+  .desktop-experience .product-portrait-knob {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+    justify-items: center;
+    color: var(--skin-copy);
+    pointer-events: none;
+  }
+
+  .desktop-experience .product-portrait-knob-dial {
+    position: relative;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #696d6a;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 35% 27%, #858986 0 9%, transparent 10%),
+      radial-gradient(circle at 38% 32%, #4c504e, #111313 66%, #050606 70%);
+    box-shadow:
+      inset 0 0 0 1px #050606,
+      0 2px 4px rgb(0 0 0 / 0.5);
+    pointer-events: none;
+  }
+
+  .desktop-experience .product-portrait-knob-indicator {
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    transform: rotate(var(--knob-rotation, -135deg));
+    pointer-events: none;
+  }
+
+  .desktop-experience .product-portrait-knob-indicator::before {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 1px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--skin-accent);
+    content: "";
+    transform: translateX(-50%);
+  }
+
+  .desktop-experience .product-portrait-knob-label {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--skin-copy);
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 5px;
+    font-weight: 850;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .desktop-experience .product-portrait-copy {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+    align-content: center;
+  }
+
+  .desktop-experience .product-tech-name {
+    margin: 0;
+    color: #eee9dc;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    line-height: 1.15;
+  }
+
+  .desktop-experience .product-portrait-copy p {
+    margin: 0;
+    color: #939892;
+    font-size: 8px;
+    line-height: 1.35;
+  }
+
+  .desktop-experience .product-bay-controls {
+    display: grid;
+    min-height: 0;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    gap: 5px;
+    align-content: start;
+    padding-right: clamp(10px, 1vw, 16px);
+    border-right: 1px solid var(--bench-line);
+  }
+
+  .desktop-experience .product-bay-heading {
+    display: flex;
+    min-width: 0;
+    gap: 10px;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-right: 26px;
+  }
+
+  .desktop-experience .product-bay-heading h2,
+  .desktop-experience .product-bay-heading h3,
+  .desktop-experience .product-bay-heading p {
+    margin: 0;
+  }
+
+  .desktop-experience .product-bay-heading h2,
+  .desktop-experience .product-bay-heading h3 {
+    overflow: hidden;
+    color: #eee9dc;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desktop-experience .product-bay-heading p {
+    flex: 0 0 auto;
+    color: #9a9f98;
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 7px;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-tray-copy {
+    margin: 0;
+    padding: 0;
+    color: #a4a8a2;
+    font-size: 8px;
+    line-height: 1.3;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-tray-hint {
+    display: flex;
+    min-width: 0;
+    gap: 6px;
+    align-items: baseline;
+    margin: 0;
+    color: #929790;
+    font-size: 7px;
+    line-height: 1.25;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-tray-hint strong {
+    flex: 0 0 auto;
+    color: var(--bench-amber-soft);
+  }
+
+  .desktop-experience .product-bay-controls .parameter-tray-hint > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-control-grid {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    align-content: start;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-control {
+    gap: 5px;
+    padding: 6px;
+    border-color: #373c39;
+    border-radius: 7px;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent),
+      #121414;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-control-heading label {
+    font-size: 8px;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-control-heading output {
+    font-size: 7px;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-control-row {
+    grid-template-columns: minmax(42px, 1fr) auto;
+    gap: 5px;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-number-input {
+    width: 48px;
+    height: 27px;
+    padding-inline: 5px;
+    font-size: 9px;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-unit {
+    padding-right: 5px;
+    font-size: 7px;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-error {
+    font-size: 7px;
+  }
+
+  .desktop-experience .product-bay-disclosure {
+    margin: 0;
+    padding: 5px 7px;
+    border-left: 2px solid #7d705a;
+    border-radius: 2px 5px 5px 2px;
+    background: rgb(255 255 255 / 0.025);
+    color: #989c96;
+    font-size: 7px;
+    line-height: 1.3;
+  }
+
+  .desktop-experience .product-bay-commerce {
+    display: grid;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    gap: 6px;
+    align-content: start;
+  }
+
+  .desktop-experience .product-trust-list {
+    display: flex;
+    min-width: 0;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .desktop-experience .product-trust-chip {
+    display: inline-flex;
+    min-height: 20px;
+    align-items: center;
+    padding: 0 6px;
+    border: 1px solid #414644;
+    border-radius: 999px;
+    background: #151817;
+    color: #aaaFA8;
+    font-size: 7px;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+
+  .desktop-experience .product-trust-chip::before {
+    width: 5px;
+    height: 5px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: #759b80;
+    content: "";
+  }
+
+  .desktop-experience .product-trust-chip.is-muted {
+    color: #777c77;
+  }
+
+  .desktop-experience .product-trust-chip.is-muted::before {
+    background: #555a56;
+  }
+
+  .desktop-experience .product-spec-list {
+    display: grid;
+    min-height: 0;
+    align-content: start;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid #333735;
+    list-style: none;
+  }
+
+  .desktop-experience .product-spec-row {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(76px, 0.72fr) minmax(0, 1fr);
+    gap: 8px;
+    padding: 3px 1px;
+    border-bottom: 1px solid #2c302e;
+    color: #d2d0c7;
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 7px;
+    line-height: 1.25;
+  }
+
+  .desktop-experience .product-spec-row > :first-child {
+    color: #747a74;
+  }
+
+  .desktop-experience .product-spec-row > :last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desktop-experience .product-bay-actions {
+    display: grid;
+    grid-template-columns: minmax(94px, 0.7fr) minmax(120px, 1fr);
+    gap: 6px;
+  }
+
+  .desktop-experience .product-bay-commerce > p:last-child {
+    margin: 0;
+    color: #737873;
+    font-size: 7px;
+    line-height: 1.25;
+  }
+
+  .desktop-experience .product-bay-actions button,
+  .desktop-experience .product-bay-actions a,
+  .desktop-experience .product-ab-button,
+  .desktop-experience .purchase-button {
+    display: inline-grid;
+    min-height: 34px;
+    padding: 0 9px;
+    place-items: center;
+    border: 1px solid #595d59;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #292c2b, #171918);
+    color: #e2ded3;
+    cursor: pointer;
+    font-size: 9px;
+    font-weight: 850;
+    line-height: 1.1;
+    text-align: center;
+    text-decoration: none;
+    box-shadow:
+      inset 0 1px rgb(255 255 255 / 0.06),
+      0 4px 9px rgb(0 0 0 / 0.3);
+  }
+
+  .desktop-experience .purchase-button {
+    border-color: #d99a34;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.2), transparent 42%),
+      #d78d24;
+    color: #171208;
+    box-shadow:
+      inset 0 1px rgb(255 255 255 / 0.22),
+      0 5px 14px rgb(210 135 29 / 0.22);
+  }
+
+  .desktop-experience .purchase-button:hover:not(.is-unavailable),
+  .desktop-experience .purchase-button:focus-visible:not(.is-unavailable) {
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.24), transparent 42%),
+      #efa63b;
+  }
+
+  .desktop-experience .purchase-button.is-unavailable,
+  .desktop-experience .purchase-button:disabled,
+  .desktop-experience .product-bay-actions .is-unavailable {
+    border-color: #454946;
+    background: #202322;
+    color: #777c77;
+    cursor: not-allowed;
+    box-shadow: none;
+    opacity: 1;
+  }
+
+  /* Product portrait finishes work with the type on either face or ancestor. */
+  .desktop-experience
+    :is(
+      .product-portrait-face[data-pedal-type="overdrive"],
+      [data-pedal-type="overdrive"] .product-portrait-face
+    ) {
+    --skin-face: #a7542d;
+    --skin-face-low: #dfcfad;
+    --skin-copy: #f6ead8;
+    --skin-accent: #f2bd56;
+    background:
+      radial-gradient(ellipse at 8% 90%, #e8dbbb 0 42%, transparent 43%),
+      linear-gradient(145deg, rgb(255 255 255 / 0.16), transparent 26%),
+      linear-gradient(180deg, #a7542d 0 58%, #dfcfad 59%);
+  }
+
+  .desktop-experience
+    :is(
+      .product-portrait-face[data-pedal-type="distortion"],
+      [data-pedal-type="distortion"] .product-portrait-face
+    ) {
+    --skin-face: #302d2d;
+    --skin-face-low: #151717;
+    --skin-copy: #eee9df;
+    --skin-accent: #dc7770;
+    border-radius: 5px;
+    background:
+      linear-gradient(135deg, transparent 0 45%, rgb(118 30 32 / 0.42) 46% 53%, transparent 54%),
+      linear-gradient(180deg, #343131, #151717);
+  }
+
+  .desktop-experience
+    :is(
+      .product-portrait-face[data-pedal-type="amp"],
+      [data-pedal-type="amp"] .product-portrait-face
+    ) {
+    --skin-face: #171919;
+    --skin-face-low: #090a0a;
+    --skin-copy: #eadfc7;
+    --skin-accent: #dfb058;
+    border-radius: 4px;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 7px, rgb(255 255 255 / 0.05) 7px 9px) 0 24px / 100% 34px no-repeat,
+      linear-gradient(180deg, transparent 0 44%, #a77b37 45% 70%, transparent 71%),
+      linear-gradient(180deg, #191b1b, #090a0a);
+  }
+
+  .desktop-experience
+    :is(
+      .product-portrait-face[data-pedal-type="cabinet"],
+      [data-pedal-type="cabinet"] .product-portrait-face
+    ) {
+    --skin-face: #3b3a36;
+    --skin-face-low: #181a19;
+    --skin-copy: #e3dfd2;
+    --skin-accent: #cfb077;
+    border-radius: 4px;
+    background:
+      radial-gradient(circle at 42% 44%, transparent 0 18%, rgb(12 14 13 / 0.75) 19% 30%, transparent 31%),
+      repeating-linear-gradient(45deg, rgb(234 226 207 / 0.09) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.3) 0 1px, transparent 1px 4px),
+      #343431;
+  }
+
+  .desktop-experience
+    :is(
+      .product-portrait-face[data-pedal-type="delay"],
+      [data-pedal-type="delay"] .product-portrait-face
+    ) {
+    --skin-face: #315b93;
+    --skin-face-low: #172f58;
+    --skin-copy: #e7edf7;
+    --skin-accent: #f1b84e;
+    background:
+      radial-gradient(circle at 28% 43%, transparent 0 8px, rgb(190 210 236 / 0.58) 9px 10px, transparent 11px),
+      radial-gradient(circle at 72% 43%, transparent 0 8px, rgb(190 210 236 / 0.58) 9px 10px, transparent 11px),
+      linear-gradient(180deg, #315b93, #172f58);
+  }
+
+  .desktop-experience
+    :is(
+      .product-portrait-face[data-pedal-type="reverb"],
+      [data-pedal-type="reverb"] .product-portrait-face
+    ) {
+    --skin-face: #574477;
+    --skin-face-low: #251e3c;
+    --skin-copy: #eee8f7;
+    --skin-accent: #e5b15f;
+    background:
+      radial-gradient(ellipse at 50% 52%, transparent 0 21%, rgb(212 192 235 / 0.38) 22% 23%, transparent 24% 35%, rgb(212 192 235 / 0.24) 36% 37%, transparent 38%),
+      linear-gradient(180deg, #574477, #251e3c);
+  }
+
+  .desktop-experience .trash-drop-zone {
+    bottom: 17px;
+    height: 44px;
+    border-color: #784c49;
+    border-radius: 7px;
+    background: rgb(78 32 29 / 0.3);
+  }
+
+  .desktop-experience:has(.pedal-inspector.overlay-drawer.is-open)
+    .trash-drop-zone {
+    bottom: calc(var(--bench-product-bay-height) + 15px);
+  }
+}
+
+@media (min-width: 1100px) and (max-width: 1240px) {
+  .desktop-experience {
+    --bench-edge: 12px;
+    --bench-pedal-gap: 8px;
+    --bench-product-bay-height: clamp(218px, 32dvh, 244px);
+  }
+
+  .desktop-experience .transport-panel.audio-dock.is-active {
+    grid-template-columns: 94px minmax(610px, 1fr) auto;
+    gap: 8px;
+  }
+
+  .transport-panel.audio-dock .transport-main {
+    grid-template-columns:
+      auto
+      minmax(160px, 1fr)
+      minmax(112px, 128px)
+      minmax(100px, 120px)
+      70px;
+    gap: 6px;
+  }
+
+  .transport-panel.audio-dock .transport-topline-actions {
+    grid-template-columns: repeat(3, auto);
+    gap: 3px;
+  }
+
+  .transport-panel.audio-dock .transport-topline-actions .secondary-button {
+    padding-inline: 5px;
+    font-size: 7px;
+  }
+
+  .desktop-experience .product-bay-layout {
+    grid-template-columns: 170px minmax(390px, 1fr) 250px;
+    gap: 9px;
+  }
+
+  .desktop-experience .product-portrait {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-right: 9px;
+  }
+
+  .desktop-experience .product-portrait-face {
+    width: 78px;
+  }
+
+  .desktop-experience .product-bay-controls {
+    padding-right: 9px;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-control-grid {
+    grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+    gap: 4px;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-control {
+    padding: 5px;
+  }
+
+  .desktop-experience .product-bay-actions {
+    grid-template-columns: 92px minmax(110px, 1fr);
+  }
+}
+
+@media (min-width: 1440px) {
+  .desktop-experience {
+    --bench-pedal-gap: clamp(14px, 1.2vw, 22px);
+  }
+
+  .desktop-experience .product-bay-layout {
+    grid-template-columns:
+      minmax(210px, 250px)
+      minmax(520px, 1fr)
+      minmax(290px, 340px);
+  }
+
+  .desktop-experience .product-portrait {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .desktop-experience .product-portrait-face {
+    width: 104px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .desktop-experience {
+    --bench-edge: 30px;
+    --bench-pedal-gap: 26px;
+  }
+
+  .desktop-experience .transport-panel.audio-dock.is-active {
+    grid-template-columns: 180px minmax(800px, 1fr) auto;
+  }
+
+  .desktop-experience .pedal-slot-grid {
+    gap: 26px;
+  }
+
+  .desktop-experience .product-bay-layout {
+    grid-template-columns: 270px minmax(720px, 1fr) 360px;
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 760px) {
+  .desktop-experience {
+    --bench-header-height: 48px;
+    --bench-transport-height: 92px;
+    --bench-product-bay-height: clamp(204px, 31dvh, 226px);
+  }
+
+  .desktop-experience .transport-panel.audio-dock,
+  .desktop-experience:has(.error-banner) .transport-panel.audio-dock {
+    max-height: none;
+    padding: 7px var(--bench-edge);
+  }
+
+  .transport-panel.audio-dock .transport-topline-actions .secondary-button {
+    min-height: 27px;
+  }
+
+  .transport-panel.audio-dock .transport-main {
+    grid-template-columns:
+      auto
+      minmax(150px, 1fr)
+      minmax(108px, 132px)
+      minmax(96px, 118px)
+      68px;
+  }
+
+  .desktop-experience:has(.transport-panel.audio-dock.is-active)
+    .pedal-slot-grid {
+    top: calc(var(--bench-header-height) + var(--bench-transport-height) + 50px);
+  }
+
+  .desktop-experience:has(.pedal-inspector.overlay-drawer.is-open)
+    .pedal-slot-grid {
+    bottom: calc(var(--bench-product-bay-height) + 16px);
+  }
+
+  .desktop-experience .product-portrait-face {
+    height: calc(var(--bench-product-bay-height) - 24px);
+    min-height: 150px;
+  }
+}
+
