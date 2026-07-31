@@ -155,20 +155,6 @@ export function createSoftClipCurve(
   return curve;
 }
 
-export function createCeilingCurve(
-  ceiling: number,
-): Float32Array<ArrayBuffer> {
-  const size = 8192;
-  const curve = new Float32Array(size);
-
-  for (let index = 0; index < size; index += 1) {
-    const input = (index / (size - 1)) * 2 - 1;
-    curve[index] = clamp(input, -ceiling, ceiling);
-  }
-
-  return curve;
-}
-
 export function toError(error: unknown, fallbackMessage: string): Error {
   return error instanceof Error ? error : new Error(fallbackMessage);
 }

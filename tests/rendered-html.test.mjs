@@ -121,7 +121,7 @@ test("server-renders the Korean ToneChain workbench", async () => {
   }
 });
 
-test("keeps the MVP recording and safety limits explicit", async () => {
+test("keeps the MVP recording and level-integrity constraints explicit", async () => {
   const [ui, engine, recorder, delay, packageJson] = await Promise.all([
     readFile(new URL("../app/components/ToneChainApp.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/lib/audio/engine.ts", import.meta.url), "utf8"),
@@ -142,10 +142,23 @@ test("keeps the MVP recording and safety limits explicit", async () => {
   assert.doesNotMatch(ui, /type\s*=\s*["']file["']/i);
   assert.doesNotMatch(ui, /WORKFLOW_STEPS|activeStep/);
   assert.match(ui, /pagehide/);
-  assert.match(ui, /-18/);
+  assert.match(ui, /const \[masterDb, setMasterDb\] = useState\(0\)/);
   assert.match(engine, /const COMPARE_FADE_SECONDS = 0\.04/);
-  assert.match(engine, /private masterDb = -18/);
-  assert.match(engine, /createCeilingCurve\(dbToGain\(-1\)\)/);
+  assert.match(engine, /private masterDb = 0/);
+  assert.match(engine, /masterGain\.connect\(context\.destination\)/);
+  assert.match(
+    ui,
+    /id="master-volume"[\s\S]*?min=\{-60\}[\s\S]*?max=\{0\}/,
+  );
+  assert.doesNotMatch(ui, /청력 안전 모드|limiter-note/);
+  assert.doesNotMatch(
+    engine,
+    /createDynamicsCompressor|createCeilingCurve|ceilingLimiter/,
+  );
+  assert.ok(
+    ui.indexOf('<div className="master-control">') <
+      ui.indexOf('<details className="dock-settings">'),
+  );
   assert.match(recorder, /echoCancellation: false/);
   assert.match(recorder, /noiseSuppression: false/);
   assert.match(recorder, /autoGainControl: false/);

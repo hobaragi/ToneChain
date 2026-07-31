@@ -257,7 +257,7 @@ body {
   min-width: 0;
 }
 
-.compare-safety-row {
+.compare-settings-row {
   display: grid;
   grid-template-columns: 1fr;
   grid-column: 1 / -1;
@@ -1070,6 +1070,7 @@ body {
   .transport-topline .section-kicker,
   .input-workbench .field-help,
   .input-workbench .meter-scale,
+  .master-control > p,
   .record-controls > p {
     display: none;
   }
