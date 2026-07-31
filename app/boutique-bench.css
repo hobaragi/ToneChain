@@ -26,6 +26,12 @@
     --bench-amber: #e9a739;
     --bench-amber-soft: #ffd98d;
     --bench-safe: #9ce071;
+    --bench-font-display:
+      Bahnschrift, "Arial Narrow", "Segoe UI", "Malgun Gothic", sans-serif;
+    --bench-font-body:
+      "Segoe UI Variable Text", "Segoe UI", "Malgun Gothic", sans-serif;
+    --bench-font-technical:
+      "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
     --topbar-height: var(--bench-header-height);
     --pedal-width: var(--bench-pedal-width);
     --pedal-height: var(--bench-pedal-height);
@@ -35,6 +41,10 @@
       radial-gradient(circle at 50% 34%, rgb(255 221 160 / 0.045), transparent 34rem),
       var(--bench-graphite-0);
     color: var(--bench-paper);
+    font-family: var(--bench-font-body);
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
   }
 
   .desktop-experience .app-header {
@@ -280,7 +290,7 @@
   .transport-panel.audio-dock .timeline-heading,
   .transport-panel.audio-dock .loop-toggle {
     color: #8f958f;
-    font-family: "SFMono-Regular", Consolas, monospace;
+    font-family: var(--bench-font-technical);
     font-size: 7px;
     line-height: 1.15;
   }
@@ -655,7 +665,7 @@
   .desktop-experience .pedal-state-copy {
     align-self: center;
     color: var(--skin-muted);
-    font-family: "SFMono-Regular", Consolas, monospace;
+    font-family: var(--bench-font-technical);
     font-size: 6px;
     font-weight: 900;
     letter-spacing: 0.1em;
@@ -682,7 +692,7 @@
     max-width: 100%;
     overflow: hidden;
     color: var(--skin-muted);
-    font-family: "SFMono-Regular", Consolas, monospace;
+    font-family: var(--bench-font-technical);
     font-size: 6px;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -719,7 +729,7 @@
     border-radius: 3px;
     background: #c58427;
     color: #17130b;
-    font-family: "SFMono-Regular", Consolas, monospace;
+    font-family: var(--bench-font-technical);
     font-size: 5px;
     font-weight: 950;
     letter-spacing: 0.09em;
@@ -763,7 +773,7 @@
 
   .desktop-experience .pedal-card-knobs .rotary-label {
     color: var(--skin-copy);
-    font-family: "SFMono-Regular", Consolas, monospace;
+    font-family: var(--bench-font-technical);
     font-size: 6px;
     letter-spacing: 0.05em;
     text-shadow: 0 1px rgb(0 0 0 / 0.34);
@@ -1043,7 +1053,7 @@
   .desktop-experience .library-product-meta {
     overflow: hidden;
     color: #919790;
-    font-family: "SFMono-Regular", Consolas, monospace;
+    font-family: var(--bench-font-technical);
     font-size: 7px;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1177,7 +1187,7 @@
 
   .desktop-experience .product-portrait-kicker {
     color: var(--skin-copy);
-    font-family: "SFMono-Regular", Consolas, monospace;
+    font-family: var(--bench-font-technical);
     font-size: 6px;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -1201,7 +1211,7 @@
     align-items: center;
     justify-self: start;
     color: var(--skin-copy);
-    font-family: "SFMono-Regular", Consolas, monospace;
+    font-family: var(--bench-font-technical);
     font-size: 6px;
     font-weight: 900;
     letter-spacing: 0.08em;
@@ -1283,7 +1293,7 @@
     max-width: 100%;
     overflow: hidden;
     color: var(--skin-copy);
-    font-family: "SFMono-Regular", Consolas, monospace;
+    font-family: var(--bench-font-technical);
     font-size: 5px;
     font-weight: 850;
     text-overflow: ellipsis;
@@ -1351,7 +1361,7 @@
   .desktop-experience .product-bay-heading p {
     flex: 0 0 auto;
     color: #9a9f98;
-    font-family: "SFMono-Regular", Consolas, monospace;
+    font-family: var(--bench-font-technical);
     font-size: 7px;
   }
 
@@ -1511,7 +1521,7 @@
     padding: 3px 1px;
     border-bottom: 1px solid #2c302e;
     color: #d2d0c7;
-    font-family: "SFMono-Regular", Consolas, monospace;
+    font-family: var(--bench-font-technical);
     font-size: 7px;
     line-height: 1.25;
   }
@@ -1696,6 +1706,235 @@
   .desktop-experience:has(.pedal-inspector.overlay-drawer.is-open)
     .trash-drop-zone {
     bottom: calc(var(--bench-product-bay-height) + 15px);
+  }
+
+  /*
+   * Windows-native boutique typography. Bahnschrift carries product identity,
+   * Segoe UI Variable Text keeps Korean UI copy calm and readable, and
+   * Cascadia Mono makes values and device labels scan like calibrated hardware.
+   */
+  .desktop-experience :is(button, input, select, textarea) {
+    font-family: inherit;
+  }
+
+  .desktop-experience
+    :is(
+      .brand-lockup h1,
+      .transport-topline h2,
+      .pedalboard-panel > .panel-heading h2,
+      .pedal-product-name,
+      .pedal-name,
+      .library-product-name,
+      .product-portrait-name,
+      .product-tech-name,
+      .product-bay-heading h2,
+      .product-bay-heading h3
+    ) {
+    font-family: var(--bench-font-display);
+    font-optical-sizing: auto;
+    font-stretch: semi-condensed;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  .desktop-experience .brand-lockup h1 {
+    font-weight: 650;
+    letter-spacing: -0.018em;
+    line-height: 1;
+  }
+
+  .desktop-experience
+    :is(
+      .transport-topline h2,
+      .pedalboard-panel > .panel-heading h2,
+      .product-tech-name,
+      .product-bay-heading h2,
+      .product-bay-heading h3
+    ) {
+    font-weight: 620;
+    letter-spacing: 0.012em;
+  }
+
+  .desktop-experience
+    :is(
+      .pedal-product-name,
+      .pedal-name,
+      .library-product-name,
+      .product-portrait-name
+    ) {
+    font-weight: 650;
+    letter-spacing: 0.045em;
+  }
+
+  .desktop-experience
+    :is(
+      .status-chip,
+      .section-kicker,
+      .timeline-heading,
+      .loop-toggle,
+      .control-label,
+      .master-heading,
+      .pedal-count,
+      .signal-labels,
+      .slot-number,
+      .pedal-state-copy,
+      .pedal-product-kicker,
+      .pedal-selected-badge,
+      .rotary-label,
+      .rotary-value,
+      .library-product-meta,
+      .product-portrait-kicker,
+      .product-portrait-status,
+      .product-portrait-knob-label,
+      .product-bay-heading p,
+      .parameter-control-heading label,
+      .parameter-control-heading output,
+      .parameter-number-input,
+      .parameter-unit,
+      .parameter-error,
+      .product-spec-row
+    ) {
+    font-family: var(--bench-font-technical);
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "kern" 1, "zero" 1;
+  }
+
+  .desktop-experience
+    :is(
+      .section-kicker,
+      .pedal-state-copy,
+      .pedal-product-kicker,
+      .pedal-selected-badge,
+      .rotary-label,
+      .product-portrait-kicker,
+      .product-portrait-status,
+      .product-portrait-knob-label,
+      .parameter-control-heading label
+    ) {
+    font-weight: 650;
+    text-transform: uppercase;
+  }
+
+  .desktop-experience :is(.section-kicker, .pedal-product-kicker, .product-portrait-kicker) {
+    letter-spacing: 0.14em;
+  }
+
+  .desktop-experience :is(.pedal-state-copy, .product-portrait-status) {
+    font-size: 6.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+  }
+
+  .desktop-experience .pedal-product-kicker {
+    font-size: 6.5px;
+  }
+
+  .desktop-experience .pedal-selected-badge {
+    font-size: 5.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+
+  .desktop-experience .pedal-card-knobs :is(.rotary-label, .rotary-value) {
+    font-size: 6.5px;
+    line-height: 1.15;
+  }
+
+  .desktop-experience .pedal-card-knobs .rotary-label,
+  .desktop-experience .product-portrait-knob-label {
+    letter-spacing: 0.075em;
+  }
+
+  .desktop-experience .library-product-meta,
+  .desktop-experience .product-spec-row {
+    font-size: 7.25px;
+    font-weight: 450;
+    letter-spacing: 0.008em;
+  }
+
+  .desktop-experience .product-portrait-kicker {
+    font-weight: 650;
+  }
+
+  .desktop-experience .product-portrait-name {
+    letter-spacing: 0.05em;
+  }
+
+  .desktop-experience .product-portrait-knob-label {
+    font-size: 5.5px;
+  }
+
+  .desktop-experience .product-bay-heading h2,
+  .desktop-experience .product-bay-heading h3 {
+    font-size: 12.5px;
+    line-height: 1.15;
+  }
+
+  .desktop-experience .product-bay-heading p,
+  .desktop-experience .product-bay-controls .parameter-control-heading output,
+  .desktop-experience .product-bay-controls .parameter-unit {
+    font-size: 7.5px;
+    letter-spacing: 0.015em;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-control-heading label {
+    font-size: 8px;
+    letter-spacing: 0.065em;
+  }
+
+  .desktop-experience .product-bay-controls .parameter-number-input {
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .desktop-experience
+    :is(
+      .brand-description,
+      .product-portrait-copy p,
+      .product-bay-controls .parameter-tray-copy,
+      .product-bay-controls .parameter-tray-hint,
+      .product-bay-disclosure,
+      .product-bay-commerce > p:last-child
+    ) {
+    font-family: var(--bench-font-body);
+    font-weight: 400;
+    letter-spacing: 0.006em;
+  }
+
+  .desktop-experience .brand-description {
+    line-height: 1.35;
+  }
+
+  .desktop-experience .product-trust-chip {
+    font-family: var(--bench-font-body);
+    font-weight: 600;
+    letter-spacing: 0.015em;
+  }
+
+  .desktop-experience
+    :is(
+      .transport-topline-actions .secondary-button,
+      .comparison-toggle button,
+      .dock-settings summary,
+      .product-bay-actions button,
+      .product-bay-actions a,
+      .product-ab-button,
+      .purchase-button
+    ) {
+    font-family: var(--bench-font-display);
+    font-optical-sizing: auto;
+    font-weight: 620;
+    letter-spacing: 0.025em;
+  }
+
+  .desktop-experience
+    :is(
+      .product-bay-actions button,
+      .product-bay-actions a,
+      .product-ab-button,
+      .purchase-button
+    ) {
+    font-size: 9.5px;
   }
 }
 

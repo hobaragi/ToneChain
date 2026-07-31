@@ -42,7 +42,10 @@ import {
   stepParameterValue,
 } from "../lib/parameter-input";
 import { runPresetGraphTransition } from "../lib/preset-transition";
-import { getProductPresentation } from "../lib/product-presentation";
+import {
+  getProductParameterLabel,
+  getProductPresentation,
+} from "../lib/product-presentation";
 import comparisonStyles from "../preset-comparison.module.css";
 
 type InputStatus = "idle" | "opening" | "ready" | "switching";
@@ -140,7 +143,7 @@ function describePresetChange(change: PresetComparisonChange) {
       const knob = definition.knobs.find(
         (candidate) => candidate.key === change.parameterKey,
       );
-      const label = knob?.name ?? change.parameterKey;
+      const label = getProductParameterLabel(change.type, change.parameterKey);
       const unit = knob?.unit ?? "";
       const before =
         change.beforeValue === undefined
@@ -1789,7 +1792,7 @@ export function ToneChainApp() {
           (inputStatus === "ready" || inputStatus === "switching") ? (
             <div className="input-workbench">
               <div className="device-controls">
-                <label htmlFor="audio-input-device">입력 장치</label>
+                <label htmlFor="audio-input-device">INPUT DEVICE</label>
                 <select
                   id="audio-input-device"
                   className="device-select"
@@ -1819,7 +1822,7 @@ export function ToneChainApp() {
                 className={`level-meter-group is-${levelFeedback.tone}`}
               >
                 <div className="level-heading">
-                  <label htmlFor="input-level-meter">입력 크기</label>
+                  <label htmlFor="input-level-meter">INPUT LEVEL</label>
                   <output
                     id="input-level-readout"
                     className="level-readout"
@@ -2055,12 +2058,12 @@ export function ToneChainApp() {
                         setLoopEnabled(event.target.checked)
                       }
                     />
-                    <span aria-hidden="true">↻</span> 8초 반복 재생
+                    <span aria-hidden="true">↻</span> 8-SECOND LOOP
                   </label>
                 </div>
 
                 <div className="comparison-control">
-                  <span className="control-label">A/B 비교</span>
+                  <span className="control-label">A/B COMPARE</span>
                   {isPresetCompareReady ? (
                     <div
                       className="comparison-toggle"
@@ -2128,7 +2131,7 @@ export function ToneChainApp() {
 
                 <div className="master-control">
                   <div className="master-heading">
-                    <label htmlFor="master-volume">마스터 볼륨</label>
+                    <label htmlFor="master-volume">MASTER VOLUME</label>
                     <output htmlFor="master-volume">{masterDb} dB</output>
                   </div>
                   <input
@@ -2151,7 +2154,7 @@ export function ToneChainApp() {
                 </div>
 
                 <details className="dock-settings">
-                  <summary>{"\uBE44\uAD50 \uC124\uC815"}</summary>
+                  <summary>COMPARE SETTINGS</summary>
                   <div className="dock-settings-body">
                     <div className="compare-settings-row">
                       <label className="auto-match-toggle">
@@ -2164,7 +2167,7 @@ export function ToneChainApp() {
                           }
                         />
                         <span>
-                          <strong>자동 음량 맞춤</strong>
+                          <strong>AUTO LEVEL MATCH</strong>
                           <small>
                             {isPresetCompareMode
                               ? "체인 프리셋 비교 중에는 항상 켜져 있어요."
@@ -2621,7 +2624,10 @@ export function ToneChainApp() {
                                     <RotaryKnob
                                       key={knob.key}
                                       id={`${pedal.type}-${knob.key}-card`}
-                                      label={knob.name}
+                                      label={getProductParameterLabel(
+                                        pedal.type,
+                                        knob.key,
+                                      )}
                                       value={value}
                                       min={knob.min}
                                       max={knob.max}
@@ -2990,7 +2996,10 @@ export function ToneChainApp() {
                                   <span className="product-portrait-knob-indicator" />
                                 </span>
                                 <span className="product-portrait-knob-label">
-                                  {knob.name}
+                                  {getProductParameterLabel(
+                                    selectedPedal.type,
+                                    knob.key,
+                                  )}
                                 </span>
                               </span>
                             );
@@ -3043,7 +3052,10 @@ export function ToneChainApp() {
                             <PrecisionParameterControl
                               key={`${selectedPedal.type}:${knob.key}`}
                               id={`${selectedPedal.type}-${knob.key}-precision`}
-                              label={knob.name}
+                              label={getProductParameterLabel(
+                                selectedPedal.type,
+                                knob.key,
+                              )}
                               value={value}
                               min={knob.min}
                               max={knob.max}

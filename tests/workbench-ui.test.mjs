@@ -2,14 +2,16 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const [uiSource, cssSource, fullscreenCssSource] = await Promise.all([
-  readFile(
-    new URL("../app/components/ToneChainApp.tsx", import.meta.url),
-    "utf8",
-  ),
-  readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-  readFile(new URL("../app/fullscreen.css", import.meta.url), "utf8"),
-]);
+const [uiSource, cssSource, fullscreenCssSource, boutiqueCssSource] =
+  await Promise.all([
+    readFile(
+      new URL("../app/components/ToneChainApp.tsx", import.meta.url),
+      "utf8",
+    ),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+    readFile(new URL("../app/fullscreen.css", import.meta.url), "utf8"),
+    readFile(new URL("../app/boutique-bench.css", import.meta.url), "utf8"),
+  ]);
 
 function sectionBetween(source, startMarker, endMarker) {
   const startIndex = source.indexOf(startMarker);
@@ -177,6 +179,51 @@ test("보드는 승인된 실제 키를 골라 장식이 아닌 RotaryKnob으로
   assert.doesNotMatch(cardKnobs, /aria-hidden/);
 });
 
+test("상품 영문 파라미터 라벨은 네 UI 경로에서 프레젠테이션 조회를 사용한다", () => {
+  const presetDiff = sectionBetween(
+    uiSource,
+    "function describePresetChange",
+    "function snapshotSummary",
+  );
+  assert.match(
+    presetDiff,
+    /const label = getProductParameterLabel\(change\.type, change\.parameterKey\)/,
+  );
+  assert.doesNotMatch(presetDiff, /knob\?\.name/);
+
+  const boardKnobs = sectionBetween(
+    uiSource,
+    'className="pedal-card-knobs"',
+    'className="footswitch"',
+  );
+  assert.match(
+    boardKnobs,
+    /label=\{getProductParameterLabel\(\s*pedal\.type,\s*knob\.key,\s*\)\}/,
+  );
+  assert.doesNotMatch(boardKnobs, /label=\{knob\.name\}/);
+
+  const portraitKnobs = sectionBetween(
+    uiSource,
+    'className="product-portrait-knobs"',
+    'className={`product-portrait-status',
+  );
+  assert.match(
+    portraitKnobs,
+    /\{getProductParameterLabel\(\s*selectedPedal\.type,\s*knob\.key,\s*\)\}/,
+  );
+  assert.doesNotMatch(portraitKnobs, /\{knob\.name\}/);
+
+  const precisionControls = sectionBetween(
+    uiSource,
+    'className="parameter-control-grid"',
+    'className="product-bay-commerce"',
+  );
+  assert.match(
+    precisionControls,
+    /label=\{getProductParameterLabel\(\s*selectedPedal\.type,\s*knob\.key,\s*\)\}/,
+  );
+  assert.doesNotMatch(precisionControls, /label=\{knob\.name\}/);
+});
 test("ACTIVE/BYPASSED, LED와 풋스위치는 같은 enabled 상태를 따른다", () => {
   const boardMarkup = sectionBetween(
     uiSource,
@@ -216,6 +263,67 @@ test("Product Bay는 전체 파라미터와 안전한 판매 CTA를 제공한다
   assert.doesNotMatch(uiSource, /공식 판매자 제공/);
 });
 
+test("워크벤치의 기술 제어 라벨은 대문자 영어로 렌더된다", () => {
+  assert.match(
+    uiSource,
+    /<label htmlFor="audio-input-device">INPUT DEVICE<\/label>/,
+  );
+  assert.match(
+    uiSource,
+    /<label htmlFor="input-level-meter">INPUT LEVEL<\/label>/,
+  );
+  assert.match(
+    uiSource,
+    /<label htmlFor="master-volume">MASTER VOLUME<\/label>/,
+  );
+  assert.match(
+    uiSource,
+    /<span className="control-label">A\/B COMPARE<\/span>/,
+  );
+  assert.match(
+    uiSource,
+    /<span aria-hidden="true">↻<\/span>\s*8-SECOND LOOP/,
+  );
+  assert.match(uiSource, /<summary>COMPARE SETTINGS<\/summary>/);
+  assert.match(uiSource, /<strong>AUTO LEVEL MATCH<\/strong>/);
+
+  assert.doesNotMatch(
+    uiSource,
+    /<label htmlFor="audio-input-device">입력 장치<\/label>/,
+  );
+  assert.doesNotMatch(
+    uiSource,
+    /<label htmlFor="input-level-meter">입력 크기<\/label>/,
+  );
+  assert.doesNotMatch(
+    uiSource,
+    /<label htmlFor="master-volume">마스터 볼륨<\/label>/,
+  );
+});
+
+test("부티크 타이포그래피는 display, body, technical 계층을 분리한다", () => {
+  assert.match(
+    boutiqueCssSource,
+    /--bench-font-display:[\s\S]*?Bahnschrift[\s\S]*?sans-serif;/,
+  );
+  assert.match(
+    boutiqueCssSource,
+    /--bench-font-body:[\s\S]*?Segoe UI Variable Text[\s\S]*?Malgun Gothic/,
+  );
+  assert.match(
+    boutiqueCssSource,
+    /--bench-font-technical:[\s\S]*?Cascadia Mono[\s\S]*?Consolas/,
+  );
+  assert.match(
+    boutiqueCssSource,
+    /\.brand-lockup h1[\s\S]*?font-family: var\(--bench-font-display\)/,
+  );
+  assert.match(
+    boutiqueCssSource,
+    /font-variant-numeric: tabular-nums lining-nums/,
+  );
+  assert.doesNotMatch(boutiqueCssSource, /@import|\.woff2?\b/);
+});
 test("화면 카피는 B2B 평가 목적과 8초 Dry 계약을 유지한다", () => {
   assert.doesNotMatch(uiSource, /BUILD YOUR GUITAR TONE/);
   assert.doesNotMatch(uiSource, /기타 톤을 배우기 위한 도구/);

@@ -21,6 +21,7 @@ export interface ProductPresentation {
   readonly demoDisclosure: string;
   readonly purchaseUrl: string | null;
   readonly boardKnobKeys: readonly string[];
+  readonly parameterLabels: Readonly<Record<string, string>>;
   readonly specs: readonly ProductSpecification[];
 }
 
@@ -33,6 +34,7 @@ function defineProductPresentation(
   return Object.freeze({
     ...presentation,
     boardKnobKeys: Object.freeze([...presentation.boardKnobKeys]),
+    parameterLabels: Object.freeze({ ...presentation.parameterLabels }),
     specs: Object.freeze(
       presentation.specs.map((spec) => Object.freeze({ ...spec })),
     ),
@@ -54,6 +56,11 @@ export const PRODUCT_PRESENTATIONS = Object.freeze({
     demoDisclosure: DEMO_DISCLOSURE,
     purchaseUrl: null,
     boardKnobKeys: ["drive", "tone", "level"],
+    parameterLabels: {
+      drive: "DRIVE",
+      tone: "TONE",
+      level: "LEVEL",
+    },
     specs: [
       { key: "PROCESSOR", value: "Web Audio WaveShaper" },
       { key: "CLIPPING", value: "소프트 클리핑" },
@@ -75,6 +82,11 @@ export const PRODUCT_PRESENTATIONS = Object.freeze({
     demoDisclosure: DEMO_DISCLOSURE,
     purchaseUrl: null,
     boardKnobKeys: ["gain", "tone", "level"],
+    parameterLabels: {
+      gain: "GAIN",
+      tone: "TONE",
+      level: "LEVEL",
+    },
     specs: [
       { key: "PROCESSOR", value: "Web Audio WaveShaper" },
       { key: "CLIPPING", value: "소프트 클리핑" },
@@ -96,6 +108,13 @@ export const PRODUCT_PRESENTATIONS = Object.freeze({
     demoDisclosure: DEMO_DISCLOSURE,
     purchaseUrl: null,
     boardKnobKeys: ["gain", "mid", "volume"],
+    parameterLabels: {
+      gain: "GAIN",
+      bass: "BASS",
+      mid: "MID",
+      treble: "TREBLE",
+      volume: "VOLUME",
+    },
     specs: [
       { key: "PROCESSOR", value: "WaveShaper + Biquad EQ" },
       { key: "GAIN STAGE", value: "소프트 클리핑" },
@@ -117,6 +136,12 @@ export const PRODUCT_PRESENTATIONS = Object.freeze({
     demoDisclosure: DEMO_DISCLOSURE,
     purchaseUrl: null,
     boardKnobKeys: ["character", "lowCut", "highCut"],
+    parameterLabels: {
+      character: "CHARACTER",
+      lowCut: "LOW CUT",
+      highCut: "HIGH CUT",
+      level: "LEVEL",
+    },
     specs: [
       { key: "PROCESSOR", value: "Web Audio Biquad 필터" },
       { key: "MODEL", value: "필터 기반 · IR 미사용" },
@@ -138,6 +163,11 @@ export const PRODUCT_PRESENTATIONS = Object.freeze({
     demoDisclosure: DEMO_DISCLOSURE,
     purchaseUrl: null,
     boardKnobKeys: ["time", "feedback", "mix"],
+    parameterLabels: {
+      time: "TIME",
+      feedback: "FEEDBACK",
+      mix: "MIX",
+    },
     specs: [
       { key: "PROCESSOR", value: "Web Audio DelayNode" },
       { key: "DELAY TIME", value: "40–1000 ms" },
@@ -159,6 +189,11 @@ export const PRODUCT_PRESENTATIONS = Object.freeze({
     demoDisclosure: DEMO_DISCLOSURE,
     purchaseUrl: null,
     boardKnobKeys: ["size", "decay", "mix"],
+    parameterLabels: {
+      size: "SIZE",
+      decay: "DECAY",
+      mix: "MIX",
+    },
     specs: [
       { key: "PROCESSOR", value: "4개 병렬 피드백 딜레이" },
       { key: "PRE-DELAY", value: "6–24 ms" },
@@ -172,4 +207,13 @@ export function getProductPresentation(
   type: PedalType,
 ): ProductPresentation {
   return PRODUCT_PRESENTATIONS[type];
+}
+
+export function getProductParameterLabel(
+  type: PedalType,
+  parameterKey: string,
+): string {
+  return (
+    PRODUCT_PRESENTATIONS[type].parameterLabels[parameterKey] ?? parameterKey
+  );
 }
